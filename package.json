@@ -14,7 +14,8 @@
     "build": "npm run build --workspace=server && npm run build --workspace=client",
     "test": "npm run test --workspace=server",
     "seed": "npm run seed --workspace=server",
-    "start": "npm run start --workspace=server"
+    "start": "npm run start --workspace=server",
+    "start:lan": "npm run build && npm run start"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
