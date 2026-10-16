@@ -1,0 +1,102 @@
+import React, { useState } from 'react';
+import { Sidebar } from './Sidebar';
+import { Navbar } from './Navbar';
+import { MobileNav } from './MobileNav';
+import { SyncBanner } from './SyncBanner';
+import { BottomNav } from './BottomNav';
+
+export interface AppLayoutProps {
+  currentPage: string;
+  onNavigate: (page: string) => void;
+  onOpenAddModal: () => void;
+  children: React.ReactNode;
+}
+
+export const AppLayout: React.FC<AppLayoutProps> = ({
+  currentPage,
+  onNavigate,
+  onOpenAddModal,
+  children,
+}) => {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  return (
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-app)' }}>
+      {/* Desktop Sidebar */}
+      <div className="desktop-sidebar-container">
+        <Sidebar
+          currentPage={currentPage}
+          onNavigate={onNavigate}
+          onOpenAddModal={onOpenAddModal}
+        />
+      </div>
+
+      {/* Mobile Drawer */}
+      <MobileNav
+        isOpen={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+        currentPage={currentPage}
+        onNavigate={onNavigate}
+      />
+
+      {/* Mobile Bottom Navigation */}
+      <BottomNav
+        currentPage={currentPage}
+        onNavigate={onNavigate}
+        onOpenAddModal={onOpenAddModal}
+        onOpenMore={() => setMobileNavOpen(true)}
+      />
+
+      {/* Main Content Area */}
+      <div
+        className="main-content-wrapper"
+        style={{
+          flex: 1,
+          marginLeft: '260px',
+          display: 'flex',
+          flexDirection: 'column',
+          minWidth: 0,
+        }}
+      >
+        <Navbar
+          currentPage={currentPage}
+          onOpenMobileMenu={() => setMobileNavOpen(true)}
+          onOpenAddModal={onOpenAddModal}
+          onNavigate={onNavigate}
+        />
+
+        <main className="app-main" style={{ flex: 1, padding: '28px', maxWidth: '1440px', width: '100%', margin: '0 auto' }}>
+          <SyncBanner onNavigate={onNavigate} />
+          {children}
+        </main>
+      </div>
+
+      {/* Responsive media styles */}
+      <style>{`
+        .bottom-nav-container { display: none !important; }
+
+        @media (max-width: 900px) {
+          .desktop-sidebar-container {
+            display: none !important;
+          }
+          .main-content-wrapper {
+            margin-left: 0 !important;
+          }
+          .mobile-only-btn {
+            display: inline-flex !important;
+          }
+          .desktop-ai-btn {
+            display: none !important;
+          }
+          .app-main {
+            padding: 16px !important;
+            padding-bottom: 96px !important;
+          }
+          .bottom-nav-container {
+            display: block !important;
+          }
+        }
+      `}</style>
+    </div>
+  );
+};

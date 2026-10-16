@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Snippet to merge into android/app/src/main/AndroidManifest.xml after running
+  `npm run cap:add:android` in client/.
+
+  Add the <service> element INSIDE the <application> tag.
+  The BIND_NOTIFICATION_LISTENER_SERVICE permission is declared on the service,
+  and the intent-filter registers it with the system notification-listener
+  subsystem. The user must still grant Notification Access at runtime.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+
+        <!-- Automatic Expense Detection: reads payment notifications on-device.
+             Only structured fields are extracted; raw text is never stored. -->
+        <service
+            android:name=".ExpenseDetectorService"
+            android:label="ExpenseMate Detection"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+    </application>
+
+</manifest>

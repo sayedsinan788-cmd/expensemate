@@ -1,0 +1,66 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment / secrets — NEVER commit these
+.env
+.env.*
+!.env.example
+*.local
+
+# Build output
+dist/
+build/
+server/dist/
+client/dist/
+*.tsbuildinfo
+
+# Database files (contain real user data)
+*.db
+*.sqlite
+*.sqlite3
+server/expensemate.db
+server/*.db
+server/*.db-journal
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Test / coverage
+coverage/
+.nyc_output/
+
+# Capacitor / Android build artifacts
+client/android/
+client/.capacitor/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Uploads / user content
+server/uploads/
+uploads/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Misc
+.cache/
+.temp/
+tmp/

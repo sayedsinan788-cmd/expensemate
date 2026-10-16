@@ -1,0 +1,29 @@
+# Normalize line endings so the repo is consistent across Windows, macOS, Linux
+# (which matters for Android/Gradle and any Linux server). Files are stored with
+# LF in the repository; Windows checkouts get CRLF automatically.
+
+* text=auto eol=lf
+
+# Explicit CRLF for Windows-native scripts
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Never touch these
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.eot   binary
+*.pdf   binary
+*.db    binary
+*.keystore binary
+*.jks   binary
+
+# Keep lockfile diffs out of reviews
+package-lock.json -diff linguist-generated=true
