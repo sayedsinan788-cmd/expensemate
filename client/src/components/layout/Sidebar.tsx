@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { Logo } from '../common/Logo';
 
 export interface SidebarProps {
   currentPage: string;
@@ -70,39 +71,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Brand Header */}
       <div
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          padding: '0 8px 24px 8px',
+          padding: '0 8px 20px 8px',
           borderBottom: '1px solid var(--border-subtle)',
           marginBottom: '20px',
-          cursor: 'pointer',
         }}
-        onClick={() => onNavigate('dashboard')}
       >
-        <div
-          style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: 'var(--radius-md)',
-            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#ffffff',
-            boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)',
-          }}
-        >
-          <Wallet size={22} />
-        </div>
-        <div>
-          <h2 style={{ fontSize: '19px', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-main)' }}>
-            Expense<span style={{ color: 'var(--income-color)' }}>Mate</span>
-          </h2>
-          <span style={{ fontSize: '11px', color: 'var(--text-dim)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-            Wealth & Budgeting
-          </span>
-        </div>
+        <Logo
+          size="md"
+          showTagline={true}
+          taglineText="Track • Plan • Save"
+          onClick={() => onNavigate('dashboard')}
+        />
       </div>
 
       {/* Main Navigation */}

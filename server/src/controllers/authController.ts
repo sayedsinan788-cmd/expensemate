@@ -80,4 +80,35 @@ export const authController = {
   logout(req: Request, res: Response) {
     return sendSuccess(res, { message: 'Logged out successfully.' });
   },
+
+  async forgotPassword(req: Request, res: Response) {
+    try {
+      const { email } = req.body;
+      const origin = (req.headers.origin || req.headers.referer || '').toString().replace(/\/+$/, '');
+      const result = await authService.forgotPassword(email, origin);
+      return sendSuccess(res, result);
+    } catch (err: any) {
+      return sendError(res, 'VALIDATION_ERROR', err.message, 400);
+    }
+  },
+
+  async verifyResetToken(req: Request, res: Response) {
+    try {
+      const token = (req.body.token || req.query.token || '').toString();
+      const result = authService.verifyResetToken(token);
+      return sendSuccess(res, result);
+    } catch (err: any) {
+      return sendError(res, 'INVALID_TOKEN', err.message, 400);
+    }
+  },
+
+  async resetPassword(req: Request, res: Response) {
+    try {
+      const { token, newPassword } = req.body;
+      const result = await authService.resetPassword(token, newPassword);
+      return sendSuccess(res, result);
+    } catch (err: any) {
+      return sendError(res, 'RESET_FAILED', err.message, 400);
+    }
+  },
 };

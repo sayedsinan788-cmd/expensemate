@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../components/common/Button';
+import { Logo } from '../components/common/Logo';
 import {
   Wallet,
   TrendingUp,
@@ -38,26 +39,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           width: '100%',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div
-            style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: 'var(--radius-md)',
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)',
-            }}
-          >
-            <Wallet size={20} />
-          </div>
-          <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-main)' }}>
-            Expense<span style={{ color: 'var(--income-color)' }}>Mate</span>
-          </span>
-        </div>
+        <Logo size="md" showTagline={false} />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Button variant="ghost" onClick={onLogin}>

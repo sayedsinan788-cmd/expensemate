@@ -52,15 +52,18 @@ Edit `server/.env`:
 ```env
 NODE_ENV=development
 PORT=4000
-DATABASE_URL=expensemate.db
+DATABASE_URL=expansemate.db
 JWT_SECRET=change_this_to_a_long_random_secret
 AI_PROVIDER=gemini        # or "openai"
 AI_API_KEY=               # your Gemini or OpenAI API key
 AI_MODEL=gemini-1.5-flash # or "gpt-4o-mini" for OpenAI
 CLIENT_ORIGIN=http://localhost:5173
+CLIENT_APP_URL=http://localhost:5173   # base URL for password reset links
 ```
 
 > **Note:** If `AI_API_KEY` is left empty, the server automatically uses a built-in mock provider that returns safe canned responses — useful for development without an API key.
+
+> **Note:** Password reset emails use an [Ethereal](https://ethereal.email) test inbox unless SMTP credentials are configured. See [SMTP configuration](#smtp-configuration).
 
 ### 3. Seed the database
 
@@ -116,13 +119,16 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 npm test
 ```
 
-All 42 tests should pass. Tests cover:
+All 59 tests should pass. Tests cover:
 
 - **AI boundary isolation** — verifies the AI controller never receives financial database records
 - **Finance calculations** — budget spending calculation, savings goal progress, transaction ownership enforcement
 - **Detected-expense flow** — sanitized ingestion, dedupe, confirmation into transactions
 - **Notification parser** — on-device parsing of representative payment notifications
 - **Transaction concurrency** — optimistic-concurrency `409` on stale updates/deletes, and migration-runner idempotency
+- **Password reset** — hashed-token persistence, expiry, single-use invalidation, account-enumeration resistance, and reset-link origin allowlisting
+- **Rate limiting** — fixed-window limits on credential endpoints and the AI chat route
+- **Database integrity** — foreign-key enforcement stays enabled across the `sql.js` export/reopen cycle, and `ON DELETE CASCADE` still fires
 
 ---
 
@@ -147,10 +153,10 @@ expensemate/
       ai/                  # AI provider abstraction (Gemini, OpenAI, Mock)
       config/              # App config, sql.js database helpers
       controllers/         # Route handlers (auth, transactions, budgets, AI…)
-      middleware/          # JWT requireAuth, requireAdmin, errorHandler
+      middleware/          # JWT requireAuth, requireAdmin, rateLimit, errorHandler
       repositories/        # SQL query layer (one file per entity)
       routes/              # Express routers mounted at /api/v1/*
-      services/            # Business logic (analytics, auth, dashboard)
+      services/            # Business logic (analytics, auth, dashboard, email)
       utils/               # Logger, sendSuccess/sendError helpers
     tests/                 # Vitest unit tests
   database/
@@ -173,6 +179,9 @@ All endpoints are prefixed with `/api/v1`. Authenticated endpoints require `Auth
 | POST | `/auth/register` | ❌ | Register a new user |
 | POST | `/auth/login` | ❌ | Login — returns JWT |
 | POST | `/auth/logout` | ✅ | Logout |
+| POST | `/auth/forgot-password` | ❌ | Request a password reset email (always returns the same message) |
+| GET/POST | `/auth/verify-reset-token` | ❌ | Validate a reset token before showing the reset form |
+| POST | `/auth/reset-password` | ❌ | Consume a reset token and set a new password |
 | GET | `/auth/me` | ✅ | Get current user |
 | PATCH | `/auth/profile` | ✅ | Update name/currency |
 | PUT | `/auth/password` | ✅ | Change password |
@@ -228,6 +237,21 @@ The assistant is strictly isolated from the financial database:
 - Optional optimistic concurrency: stale transaction edits/deletes get a `409` instead of silently overwriting newer data.
 - Logging out clears the auth token, offline queue, and read cache on the device.
 - Never commit a real `.env` file — only `.env.example` is tracked in source control.
+
+### Password Reset
+
+- Reset tokens are random 32-byte hex values; only their **SHA-256 hash** is persisted. The raw token exists solely in the emailed link, so a database leak cannot be replayed.
+- Links are **single use** and expire after **60 minutes**. Issuing a new link invalidates the previous one.
+- `forgot-password` returns the **same message** whether or not the address exists, so the endpoint cannot be used to enumerate accounts.
+- Reset links only point at an **allowlisted origin** (`CLIENT_ORIGIN` / `CLIENT_APP_URL` / the Capacitor native origins). A forged `Origin` header cannot redirect a victim's link to an attacker-controlled domain. Private/LAN origins are additionally accepted in development only.
+- Credential endpoints (register, login, forgot/verify/reset) and the AI chat route are **rate limited** per IP with an in-memory fixed window.
+- In production the raw token is never returned in the API response. In development it is echoed back to make manual testing possible.
+
+### SMTP configuration
+
+Password reset emails need an SMTP transport. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` in `server/.env`. When they are unset the server falls back to an **Ethereal** test inbox (development) and finally to a JSON transport that logs the message. For Gmail, use an **App Password** rather than the account password.
+
+> `CLIENT_APP_URL` must be a single origin (no comma-separated list) — it is the base URL of the reset link. It defaults to the first entry of `CLIENT_ORIGIN`.
 
 ---
 

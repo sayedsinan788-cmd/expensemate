@@ -132,6 +132,21 @@ export const api = {
       request('/auth/profile', { method: 'PATCH', body: JSON.stringify(profile) }),
     updatePassword: (passwords: { currentPassword: string; newPassword: string }) =>
       request('/auth/password', { method: 'PUT', body: JSON.stringify(passwords) }),
+    forgotPassword: (email: string) =>
+      request<{ message: string; previewUrl?: string; resetToken?: string }>('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }),
+    verifyResetToken: (token: string) =>
+      request<{ valid: boolean; email: string; name: string }>('/auth/verify-reset-token', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      }),
+    resetPassword: (payload: { token: string; newPassword: string }) =>
+      request<{ message: string; email?: string }>('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
     logout: () => request('/auth/logout', { method: 'POST' }),
   },
 

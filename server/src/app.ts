@@ -7,18 +7,10 @@ import apiRoutes from './routes';
 import { errorHandler } from './middleware/errorHandler';
 import { logger } from './utils/logger';
 
-// Origins used by the Capacitor native shell. The Android WebView serves the
-// bundled web app from these origins and then calls the API cross-origin.
-const NATIVE_ORIGINS = new Set([
-  'https://localhost',
-  'capacitor://localhost',
-  'http://localhost',
-]);
-
 export function createApp() {
   const app = express();
 
-  const allowedOrigins = new Set([...config.clientOrigins, ...NATIVE_ORIGINS]);
+  const allowedOrigins = new Set([...config.clientOrigins, ...config.nativeOrigins]);
   const isProduction = config.env === 'production';
 
   // Middleware

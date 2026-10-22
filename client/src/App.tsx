@@ -21,10 +21,37 @@ function AppContent() {
   const { user, isAuthenticated, loading, login } = useAuth();
   const { dataVersion } = useSync();
   const [currentPage, setCurrentPage] = useState<string>('dashboard');
-  const [showAuth, setShowAuth] = useState<boolean>(false);
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [showAuth, setShowAuth] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.has('reset_token');
+    }
+    return false;
+  });
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot-password' | 'reset-password'>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('reset_token')) return 'reset-password';
+    }
+    return 'login';
+  });
+  const [initialResetToken, setInitialResetToken] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('reset_token') || '';
+    }
+    return '';
+  });
   const [isQuickAddOpen, setIsQuickAddOpen] = useState<boolean>(false);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
+
+  // Clear query string once handled
+  const handleClearResetToken = () => {
+    setInitialResetToken('');
+    if (typeof window !== 'undefined' && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  };
 
   // When a background sync uploads offline changes, remount the active page so
   // it refetches the authoritative server state.
@@ -87,7 +114,12 @@ function AppContent() {
       return (
         <AuthPage
           initialMode={authMode}
-          onBackToLanding={() => setShowAuth(false)}
+          resetToken={initialResetToken}
+          onResetTokenConsumed={handleClearResetToken}
+          onBackToLanding={() => {
+            handleClearResetToken();
+            setShowAuth(false);
+          }}
         />
       );
     }

@@ -7,6 +7,20 @@ let SQL: SqlJsStatic | null = null;
 let dbInstance: Database | null = null;
 let activeDbPath: string = '';
 
+/**
+ * Applies the connection-level pragmas the app depends on.
+ *
+ * `Database.export()` closes and re-opens the underlying SQLite connection to
+ * produce the serialised file image, and SQLite resets every connection-scoped
+ * pragma to its default when a connection is re-opened. Without re-applying
+ * these after each export, `PRAGMA foreign_keys` silently drops back to OFF and
+ * every `ON DELETE CASCADE` in the schema stops firing.
+ */
+function applyConnectionPragmas(): void {
+  if (!dbInstance) return;
+  dbInstance.run('PRAGMA foreign_keys = ON;');
+}
+
 export async function initDatabase(): Promise<Database> {
   if (dbInstance) {
     return dbInstance;
@@ -34,7 +48,7 @@ export async function initDatabase(): Promise<Database> {
   }
 
   // Enable foreign keys
-  dbInstance.run('PRAGMA foreign_keys = ON;');
+  applyConnectionPragmas();
 
   return dbInstance;
 }
@@ -42,6 +56,8 @@ export async function initDatabase(): Promise<Database> {
 export function persistDatabase(): void {
   if (!dbInstance || !activeDbPath) return;
   const data = dbInstance.export();
+  // `export()` re-opens the connection, so pragmas must be re-applied.
+  applyConnectionPragmas();
   const buffer = Buffer.from(data);
   fs.writeFileSync(activeDbPath, buffer);
 }

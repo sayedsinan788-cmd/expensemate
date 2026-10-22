@@ -15,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { Logo } from '../common/Logo';
 
 export interface MobileNavProps {
   isOpen: boolean;
@@ -79,24 +80,8 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             borderBottom: '1px solid var(--border-subtle)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#fff',
-              }}
-            >
-              <Wallet size={18} />
-            </div>
-            <span style={{ fontSize: '18px', fontWeight: 800 }}>ExpenseMate</span>
-          </div>
-          <button onClick={onClose} style={{ color: 'var(--text-muted)' }}>
+          <Logo size="sm" showTagline={false} />
+          <button onClick={onClose} style={{ color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>
             <X size={20} />
           </button>
         </div>
