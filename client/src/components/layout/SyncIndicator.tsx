@@ -34,22 +34,27 @@ export const SyncIndicator: React.FC = () => {
       onClick={() => void syncNow()}
       title={title}
       aria-label={label}
+      className="sync-indicator-btn"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
+        justifyContent: 'center',
         gap: '6px',
         padding: '6px 10px',
         borderRadius: '999px',
         border: '1px solid var(--border-subtle)',
-        backgroundColor: 'var(--bg-surface)',
+        backgroundColor: 'var(--bg-card)',
         color,
         fontSize: '12px',
         fontWeight: 600,
         cursor: 'pointer',
+        transition: 'all var(--transition-fast)',
+        flexShrink: 0,
       }}
     >
       <Icon size={15} style={isSyncing ? { animation: 'spin 0.8s linear infinite' } : undefined} />
-      <span className="sync-indicator-label">{label}</span>
+      <span className="sync-indicator-text hide-on-mobile">{label}</span>
     </button>
   );
 };
+

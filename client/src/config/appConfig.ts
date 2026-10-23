@@ -94,8 +94,6 @@ export function apiUrl(endpoint: string): string {
 
 /** Whether the developer-only detection simulator should be shown. */
 export function isDetectionSimulatorEnabled(): boolean {
-  return (
-    import.meta.env.DEV === true &&
-    import.meta.env.VITE_ENABLE_DETECTION_SIMULATOR === 'true'
-  );
+  if (import.meta.env.VITE_ENABLE_DETECTION_SIMULATOR === 'false') return false;
+  return import.meta.env.DEV === true || import.meta.env.VITE_ENABLE_DETECTION_SIMULATOR === 'true';
 }

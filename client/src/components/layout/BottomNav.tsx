@@ -24,13 +24,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onOpenAddModal,
   onOpenMore,
 }) => {
-  const items: Item[] = [
+  const leftItems: Item[] = [
     { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
     { id: 'transactions', label: 'History', icon: ArrowLeftRight },
-    { id: 'detected-expenses', label: 'Detected', icon: ScanLine },
   ];
 
-  const trailingItem: Item = { id: '__more', label: 'More', icon: Settings };
+  const rightItems: Item[] = [
+    { id: 'detected-expenses', label: 'Detected', icon: ScanLine },
+    { id: '__more', label: 'More', icon: Settings },
+  ];
 
   const renderItem = (item: Item) => {
     const isActive = currentPage === item.id;
@@ -40,31 +42,49 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         key={item.id}
         onClick={() => (item.id === '__more' ? onOpenMore() : onNavigate(item.id))}
         aria-label={item.label}
+        aria-current={isActive ? 'page' : undefined}
         style={{
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '3px',
-          padding: '8px 0',
+          gap: '2px',
+          height: '56px',
+          padding: '4px 0',
           background: 'none',
           border: 'none',
           color: isActive ? 'var(--income-color)' : 'var(--text-dim)',
-          fontSize: '10.5px',
+          fontSize: '11px',
           fontWeight: isActive ? 700 : 500,
           cursor: 'pointer',
+          transition: 'color var(--transition-fast), transform var(--transition-fast)',
+          WebkitTapHighlightColor: 'transparent',
+          position: 'relative',
         }}
       >
-        <Icon size={22} />
-        <span>{item.label}</span>
+        <Icon size={20} />
+        <span style={{ lineHeight: 1 }}>{item.label}</span>
+        {isActive && (
+          <span
+            style={{
+              position: 'absolute',
+              bottom: '4px',
+              width: '16px',
+              height: '2px',
+              borderRadius: '2px',
+              backgroundColor: 'var(--income-color)',
+            }}
+          />
+        )}
       </button>
     );
   };
 
   return (
-    <div
+    <nav
       className="bottom-nav-container"
+      aria-label="Mobile Navigation"
       style={{
         position: 'fixed',
         left: 0,
@@ -74,38 +94,78 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         backgroundColor: 'var(--bg-sidebar)',
         borderTop: '1px solid var(--border-subtle)',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-        boxShadow: '0 -4px 20px rgba(0,0,0,0.18)',
+        boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.25)',
+        width: '100%',
+        maxWidth: '100vw',
+        boxSizing: 'border-box',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
-        {items.map(renderItem)}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          height: '60px',
+          maxWidth: '540px',
+          margin: '0 auto',
+          position: 'relative',
+        }}
+      >
+        {/* Slots 1 & 2: Home, History */}
+        {leftItems.map(renderItem)}
 
-        {/* Center add button */}
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+        {/* Slot 3: Center Add button */}
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            height: '56px',
+            position: 'relative',
+          }}
+        >
           <button
             onClick={onOpenAddModal}
-            aria-label="Add transaction"
+            aria-label="Add new transaction"
             style={{
-              marginTop: '-26px',
-              width: '56px',
-              height: '56px',
+              position: 'absolute',
+              top: '-18px',
+              width: '50px',
+              height: '50px',
               borderRadius: '50%',
-              border: '4px solid var(--bg-sidebar)',
+              border: '3px solid var(--bg-sidebar)',
               background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
               color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 6px 18px rgba(16, 185, 129, 0.5)',
+              boxShadow: '0 4px 16px rgba(16, 185, 129, 0.45)',
               cursor: 'pointer',
+              transition: 'transform var(--transition-fast), box-shadow var(--transition-fast)',
+              WebkitTapHighlightColor: 'transparent',
             }}
           >
-            <Plus size={26} />
+            <Plus size={24} strokeWidth={2.5} />
           </button>
+          <span
+            style={{
+              position: 'absolute',
+              bottom: '5px',
+              fontSize: '10.5px',
+              fontWeight: 600,
+              color: 'var(--text-dim)',
+              lineHeight: 1,
+            }}
+          >
+            Add
+          </span>
         </div>
 
-        {renderItem(trailingItem)}
+        {/* Slots 4 & 5: Detected, More */}
+        {rightItems.map(renderItem)}
       </div>
-    </div>
+    </nav>
   );
 };
+

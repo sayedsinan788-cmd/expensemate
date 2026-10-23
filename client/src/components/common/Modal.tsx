@@ -63,7 +63,8 @@ export const Modal: React.FC<ModalProps> = ({
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
-          maxHeight: '90vh',
+          maxHeight: '92vh',
+          borderRadius: 'var(--radius-lg)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -72,11 +73,11 @@ export const Modal: React.FC<ModalProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '20px 24px',
+            padding: '16px 20px',
             borderBottom: '1px solid var(--border-subtle)',
           }}
         >
-          <div style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-main)' }}>
+          <div style={{ fontSize: '17px', fontWeight: 600, color: 'var(--text-main)', lineHeight: 1.25 }}>
             {title}
           </div>
           <button
@@ -89,15 +90,17 @@ export const Modal: React.FC<ModalProps> = ({
               padding: '6px',
               borderRadius: 'var(--radius-sm)',
               transition: 'background var(--transition-fast)',
+              cursor: 'pointer',
             }}
             aria-label="Close dialog"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div style={{ padding: '24px', overflowY: 'auto' }}>{children}</div>
+        <div style={{ padding: '16px 20px', overflowY: 'auto' }}>{children}</div>
       </div>
     </div>
   );
 };
+

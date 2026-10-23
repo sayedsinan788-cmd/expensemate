@@ -28,7 +28,10 @@ object DetectionParser {
         "com.dbs.in.digitalbank",
         "com.sbi.SBIFreedomPlus",
         "com.csam.icici.bank.imobile",
-        "com.hdfcbank.android.now"
+        "com.hdfcbank.android.now",
+        "com.google.android.apps.messaging",       // Google Messages (Bank SMS)
+        "com.samsung.android.messaging",           // Samsung Messages (Bank SMS)
+        "com.android.mms"                          // Default Messaging (Bank SMS)
     )
 
     private val AMOUNT_PATTERN = Pattern.compile(

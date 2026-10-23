@@ -190,69 +190,62 @@ export const DetectedExpensesPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       {/* Page header */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
         <div>
-          <h2 style={{ fontSize: '24px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <ScanLine size={22} /> Detected Expenses
+          <h2 style={{ fontSize: '20px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ScanLine size={20} color="var(--primary-400)" />
+            <span>Detected Expenses</span>
           </h2>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-            Review expenses detected automatically from your payment notifications. Nothing is added until you confirm it.
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+            Review payments caught from notifications. Nothing is saved until confirmed.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {nativeSupported && (
-            <Button variant="secondary" size="sm" icon={<RefreshCw size={15} />} onClick={handleSync} disabled={loading}>
-              Sync from Device
+            <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} onClick={handleSync} disabled={loading}>
+              Sync
             </Button>
           )}
           {simulatorEnabled && (
-            <Button variant="secondary" size="sm" icon={<Sparkles size={15} />} onClick={handleSimulate} disabled={loading}>
-              Simulate Detection
+            <Button variant="secondary" size="sm" icon={<Sparkles size={14} />} onClick={handleSimulate} disabled={loading}>
+              Simulate
             </Button>
           )}
           <Button
             variant="ghost"
             size="sm"
-            icon={<Trash2 size={15} />}
+            icon={<Trash2 size={14} />}
             onClick={() => setIsClearOpen(true)}
             disabled={loading || (counts.pending_review === 0 && counts.dismissed === 0)}
           >
-            Clear Reviewed
+            Clear
           </Button>
         </div>
       </div>
 
-      {/* Native availability note */}
+      {/* Availability notice */}
       {!nativeSupported && (
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             gap: '10px',
-            padding: '12px 16px',
+            padding: '12px 14px',
             borderRadius: 'var(--radius-md)',
             backgroundColor: 'var(--bg-input)',
             border: '1px solid var(--border-subtle)',
-            fontSize: '13px',
+            fontSize: '12.5px',
+            lineHeight: 1.5,
             color: 'var(--text-muted)',
           }}
         >
-          <Smartphone size={16} />
+          <Smartphone size={16} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--primary-400)' }} />
           <span>
-            Automatic detection runs in the ExpenseMate Android app only. Nothing on this device is
-            intercepted —{' '}
-            {simulatorEnabled ? (
-              <>
-                you can use{' '}
-                <strong style={{ color: 'var(--text-main)' }}>Simulate Detection</strong> to try the
-                review flow, or sync records already captured on your Android device.
-              </>
-            ) : (
-              <>sync records already captured on your Android device to review them here.</>
-            )}
+            Automatic detection runs in the ExpenseMate Android app. On the web, you can use{' '}
+            <strong style={{ color: 'var(--text-main)' }}>Simulate</strong> to test the review flow.
           </span>
         </div>
       )}
@@ -260,7 +253,7 @@ export const DetectedExpensesPage: React.FC = () => {
       {error && (
         <div
           style={{
-            padding: '12px 16px',
+            padding: '10px 14px',
             borderRadius: 'var(--radius-sm)',
             backgroundColor: 'var(--expense-bg)',
             color: 'var(--expense-color)',
@@ -275,7 +268,7 @@ export const DetectedExpensesPage: React.FC = () => {
       {notice && (
         <div
           style={{
-            padding: '12px 16px',
+            padding: '10px 14px',
             borderRadius: 'var(--radius-sm)',
             backgroundColor: 'var(--income-bg)',
             color: 'var(--income-color)',
@@ -288,7 +281,14 @@ export const DetectedExpensesPage: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          gap: '8px',
+          width: '100%',
+        }}
+      >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           const count = counts[tab.id];
@@ -299,23 +299,26 @@ export const DetectedExpensesPage: React.FC = () => {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
-                padding: '8px 14px',
+                justifyContent: 'center',
+                gap: '6px',
+                padding: '9px 8px',
                 borderRadius: 'var(--radius-sm)',
-                fontSize: '13px',
+                fontSize: '12.5px',
                 fontWeight: 600,
                 border: '1px solid var(--border-subtle)',
                 backgroundColor: isActive ? 'var(--primary-600)' : 'var(--bg-card)',
                 color: isActive ? '#ffffff' : 'var(--text-muted)',
                 transition: 'all var(--transition-fast)',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
-              {tab.label}
+              <span>{tab.id === 'pending_review' ? 'Pending' : tab.label}</span>
               <span
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  padding: '1px 7px',
+                  padding: '1px 6px',
                   borderRadius: 'var(--radius-full)',
                   backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : 'var(--bg-badge)',
                 }}
@@ -329,120 +332,160 @@ export const DetectedExpensesPage: React.FC = () => {
 
       {/* List */}
       {loading && items.length === 0 ? (
-        <Card>
-          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-dim)' }}>
+        <Card style={{ padding: '24px 16px' }}>
+          <div style={{ textAlign: 'center', color: 'var(--text-dim)', fontSize: '13px' }}>
             Loading detected expenses...
           </div>
         </Card>
       ) : filtered.length === 0 ? (
-        <Card>
+        <Card style={{ padding: '24px 16px' }}>
           <div
             style={{
-              padding: '48px 24px',
+              padding: '24px 12px',
               textAlign: 'center',
               color: 'var(--text-dim)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: '12px',
+              gap: '10px',
             }}
           >
-            <Inbox size={40} />
+            <div
+              style={{
+                width: '52px',
+                height: '52px',
+                borderRadius: '50%',
+                backgroundColor: 'var(--bg-card)',
+                border: '1px solid var(--border-subtle)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--text-dim)',
+              }}
+            >
+              <Inbox size={26} />
+            </div>
             <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-muted)' }}>
               {activeTab === 'pending_review' ? 'No expenses waiting for review' : `No ${activeTab} detections`}
             </div>
-            <div style={{ fontSize: '13px', maxWidth: '420px' }}>
+            <div style={{ fontSize: '13px', maxWidth: '380px', color: 'var(--text-dim)', lineHeight: 1.4 }}>
               {activeTab === 'pending_review'
-                ? 'When a payment notification is detected on your Android device, it will appear here for you to confirm.'
+                ? 'When a payment notification arrives, it will appear here for you to verify before adding.'
                 : 'Nothing to show in this tab.'}
             </div>
+            {simulatorEnabled && activeTab === 'pending_review' && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Sparkles size={14} />}
+                onClick={handleSimulate}
+                loading={loading}
+                style={{ marginTop: '8px' }}
+              >
+                Simulate Test Expense
+              </Button>
+            )}
           </div>
         </Card>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {filtered.map((item) => {
             const isBusy = busyId === item.id;
             return (
-              <Card key={item.id} style={{ padding: '18px 20px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
-                  {/* Icon */}
+              <Card key={item.id} style={{ padding: '14px 16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {/* Top section: Icon + Details + Amount */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                      <div
+                        style={{
+                          width: '40px',
+                          height: '40px',
+                          borderRadius: 'var(--radius-sm)',
+                          backgroundColor: 'var(--expense-bg)',
+                          color: 'var(--expense-color)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <CategoryIcon name={item.category_icon || 'Tag'} size={20} />
+                      </div>
+
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {item.merchant || 'Unknown merchant'}
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-dim)', display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center', marginTop: '2px' }}>
+                          <span>{item.category_name || item.suggested_category_name || 'Uncategorized'}</span>
+                          {item.payment_method && <span>• {item.payment_method}</span>}
+                          {item.transaction_date && <span>• {item.transaction_date.slice(0, 10)}</span>}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: '16px', color: 'var(--expense-color)', whiteSpace: 'nowrap' }}>
+                        {item.amount != null
+                          ? `-${item.currency || currency}${item.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+                          : 'Amount unknown'}
+                      </div>
+                      <Badge
+                        variant={item.confidence === 'high' ? 'income' : item.confidence === 'medium' ? 'warning' : 'neutral'}
+                        style={{ marginTop: '4px' }}
+                      >
+                        {item.confidence}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {item.source_app_label && (
+                    <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '-4px' }}>
+                      Detected via {item.source_app_label}
+                    </div>
+                  )}
+
+                  {/* Actions Bar */}
                   <div
                     style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--expense-bg)',
-                      color: 'var(--expense-color)',
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
+                      gap: '8px',
+                      paddingTop: '8px',
+                      borderTop: '1px solid var(--border-subtle)',
+                      flexWrap: 'wrap',
                     }}
                   >
-                    <CategoryIcon name={item.category_icon || 'Tag'} size={20} />
-                  </div>
-
-                  {/* Details */}
-                  <div style={{ flex: '1 1 220px', minWidth: '180px' }}>
-                    <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>
-                      {item.merchant || 'Unknown merchant'}
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-dim)', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                      <span>{item.category_name || item.suggested_category_name || 'Uncategorized'}</span>
-                      {item.transaction_date && <span>· {item.transaction_date.slice(0, 10)}</span>}
-                      {item.payment_method && <span>· {item.payment_method}</span>}
-                      {item.source_app_label && <span>· via {item.source_app_label}</span>}
-                    </div>
-                    {item.detection_status === 'confirmed' && item.confirmed_transaction_id && (
-                      <div style={{ fontSize: '12px', color: 'var(--income-color)', marginTop: '4px' }}>
-                        Linked transaction #{item.confirmed_transaction_id}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Amount + confidence */}
-                  <div style={{ textAlign: 'right', minWidth: '120px' }}>
-                    <div style={{ fontWeight: 700, fontSize: '16px', color: 'var(--expense-color)', whiteSpace: 'nowrap' }}>
-                      {item.amount != null
-                        ? `-${item.currency || currency}${item.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`
-                        : 'Amount unknown'}
-                    </div>
-                    <Badge
-                      variant={item.confidence === 'high' ? 'income' : item.confidence === 'medium' ? 'warning' : 'neutral'}
-                      style={{ marginTop: '6px' }}
-                    >
-                      {item.confidence}
-                    </Badge>
-                  </div>
-
-                  {/* Actions */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     {item.detection_status === 'pending_review' && (
                       <>
                         <Button
                           variant="primary"
                           size="sm"
-                          icon={<Check size={15} />}
+                          icon={<Check size={14} />}
                           onClick={() => handleConfirm(item)}
                           loading={isBusy}
+                          style={{ flex: '1 1 auto', minWidth: '90px' }}
                         >
                           Confirm
                         </Button>
                         <Button
                           variant="secondary"
                           size="sm"
-                          icon={<Eye size={15} />}
+                          icon={<Eye size={14} />}
                           onClick={() => openReview(item)}
                           disabled={isBusy}
+                          style={{ flex: '1 1 auto', minWidth: '80px' }}
                         >
                           Review
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          icon={<X size={15} />}
+                          icon={<X size={14} />}
                           onClick={() => handleDismiss(item)}
                           disabled={isBusy}
+                          style={{ flex: '0 0 auto' }}
                         >
                           Dismiss
                         </Button>
@@ -450,18 +493,33 @@ export const DetectedExpensesPage: React.FC = () => {
                     )}
 
                     {item.detection_status !== 'pending_review' && (
-                      <button
-                        onClick={() => handleDelete(item)}
-                        disabled={isBusy}
-                        title="Delete record"
-                        style={{
-                          padding: '6px',
-                          borderRadius: 'var(--radius-sm)',
-                          color: 'var(--expense-color)',
-                        }}
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                        <span style={{ fontSize: '12px', color: item.detection_status === 'confirmed' ? 'var(--income-color)' : 'var(--text-dim)' }}>
+                          {item.detection_status === 'confirmed'
+                            ? (item.confirmed_transaction_id ? `Linked #${item.confirmed_transaction_id}` : 'Confirmed')
+                            : 'Dismissed'}
+                        </span>
+                        <button
+                          onClick={() => handleDelete(item)}
+                          disabled={isBusy}
+                          title="Delete record"
+                          style={{
+                            padding: '6px 10px',
+                            borderRadius: 'var(--radius-sm)',
+                            color: 'var(--expense-color)',
+                            backgroundColor: 'var(--expense-bg)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Trash2 size={14} />
+                          <span>Delete</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>

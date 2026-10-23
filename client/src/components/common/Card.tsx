@@ -28,9 +28,8 @@ export const Card: React.FC<CardProps> = ({
 
   return (
     <div
-      className={`glass-panel ${className}`}
+      className={`glass-panel card-component ${className}`}
       style={{
-        padding: '24px',
         boxShadow: glowStyles[glow] !== 'none' ? `${glowStyles[glow]}, var(--shadow-sm)` : 'var(--shadow-sm)',
         display: 'flex',
         flexDirection: 'column',

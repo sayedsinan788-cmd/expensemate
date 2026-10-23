@@ -76,6 +76,9 @@ const KNOWN_PAYMENT_PACKAGES = new Set<string>([
   'net.one97.paytm', // Paytm
   'in.org.npci.upiapp', // BHIM UPI
   'in.amazon.mShop.android.shopping', // Amazon (incl. Amazon Pay)
+  'com.google.android.apps.messaging', // Google Messages (Bank SMS)
+  'com.samsung.android.messaging', // Samsung Messages (Bank SMS)
+  'com.android.mms', // Default Messaging (Bank SMS)
 ]);
 
 const FAILED_PATTERNS = [

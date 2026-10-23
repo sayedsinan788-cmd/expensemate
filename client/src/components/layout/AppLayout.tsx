@@ -81,6 +81,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           }
           .main-content-wrapper {
             margin-left: 0 !important;
+            max-width: 100vw !important;
+            overflow-x: hidden !important;
           }
           .mobile-only-btn {
             display: inline-flex !important;
@@ -89,8 +91,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             display: none !important;
           }
           .app-main {
-            padding: 16px !important;
-            padding-bottom: 96px !important;
+            padding: 12px 14px !important;
+            padding-bottom: calc(96px + env(safe-area-inset-bottom, 16px)) !important;
+            max-width: 100vw !important;
+            box-sizing: border-box !important;
+            overflow-x: hidden !important;
           }
           .bottom-nav-container {
             display: block !important;
@@ -100,3 +105,4 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     </div>
   );
 };
+
