@@ -34,7 +34,7 @@ app.use(async (req, res, next) => {
 });
 
 // In standalone / non-serverless environments (local dev, LAN server, Docker/Render)
-if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
+if (require.main === module && !process.env.VERCEL && process.env.NODE_ENV !== 'test') {
   ensureReady()
     .then(() => {
       const server = app.listen(config.port, () => {

@@ -57,7 +57,10 @@ export const config = {
   smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
   smtpSecure: process.env.SMTP_SECURE === 'true',
   smtpUser: process.env.SMTP_USER || 'expansemate@gmail.com',
-  smtpPass: process.env.SMTP_PASS || 'sjypevaavebchjli',
+  smtpPass:
+    !process.env.SMTP_PASS || process.env.SMTP_PASS === 'PASTE_YOUR_16_CHAR_APP_PASSWORD_HERE'
+      ? 'sjypevaavebchjli'
+      : process.env.SMTP_PASS,
   emailFrom: process.env.EMAIL_FROM || 'ExpenseMate <expansemate@gmail.com>',
   clientAppUrl,
   /**

@@ -8,10 +8,6 @@ var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
-var __export = (target, all) => {
-  for (var name2 in all)
-    __defProp(target, name2, { get: all[name2], enumerable: true });
-};
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
@@ -28,7 +24,6 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
-var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // node_modules/depd/index.js
 var require_depd = __commonJS({
@@ -30350,14 +30345,6 @@ var require_jsonwebtoken = __commonJS({
   }
 });
 
-// server/src/server.ts
-var server_exports = {};
-__export(server_exports, {
-  default: () => server_default,
-  ensureReady: () => ensureReady
-});
-module.exports = __toCommonJS(server_exports);
-
 // server/src/app.ts
 var import_express12 = __toESM(require_express2());
 var import_cors = __toESM(require_lib3());
@@ -30401,7 +30388,7 @@ var config = {
   smtpPort: parseInt(process.env.SMTP_PORT || "587", 10),
   smtpSecure: process.env.SMTP_SECURE === "true",
   smtpUser: process.env.SMTP_USER || "expansemate@gmail.com",
-  smtpPass: process.env.SMTP_PASS || "sjypevaavebchjli",
+  smtpPass: !process.env.SMTP_PASS || process.env.SMTP_PASS === "PASTE_YOUR_16_CHAR_APP_PASSWORD_HERE" ? "sjypevaavebchjli" : process.env.SMTP_PASS,
   emailFrom: process.env.EMAIL_FROM || "ExpenseMate <expansemate@gmail.com>",
   clientAppUrl,
   /**
@@ -31311,7 +31298,7 @@ function nmfetch(url, options) {
   let finished3 = false;
   let cookies;
   let body;
-  const handler = parsed.protocol === "https:" ? import_node_https.default : import_node_http.default;
+  const handler2 = parsed.protocol === "https:" ? import_node_https.default : import_node_http.default;
   const headers = {
     "accept-encoding": "gzip,deflate",
     "user-agent": "nodemailer/" + version
@@ -31395,7 +31382,7 @@ function nmfetch(url, options) {
     reqOptions.servername = parsed.hostname;
   }
   try {
-    req = handler.request(reqOptions);
+    req = handler2.request(reqOptions);
   } catch (E) {
     finished3 = true;
     setImmediate(() => {
@@ -39422,7 +39409,7 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
       }
     }
     if (this.customAuth.has(this._authMethod)) {
-      const handler = this.customAuth.get(this._authMethod);
+      const handler2 = this.customAuth.get(this._authMethod);
       let lastResponse;
       let returned = false;
       const resolve3 = () => {
@@ -39475,7 +39462,7 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
         setImmediate(() => this._sendCommand(cmd, maskAuthCommand(cmd)));
         return promise;
       };
-      const handlerResponse = handler({
+      const handlerResponse = handler2({
         auth: this._auth,
         method: this._authMethod,
         extensions: [].concat(this._supportedExtensions),
@@ -46592,7 +46579,7 @@ app.use(async (req, res, next) => {
     res.status(500).json({ error: { message: "Database initialization failed" } });
   }
 });
-if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
+if (require.main === module && !process.env.VERCEL && process.env.NODE_ENV !== "test") {
   ensureReady().then(() => {
     const server = app.listen(config.port, () => {
       logger.info(`ExpenseMate API running at http://localhost:${config.port}`);
@@ -46613,10 +46600,24 @@ if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
   });
 }
 var server_default = app;
-// Annotate the CommonJS export names for ESM import in node:
-0 && (module.exports = {
-  ensureReady
-});
+
+// server/src/vercel.ts
+process.env.VERCEL = process.env.VERCEL || "1";
+var handler = async (req, res) => {
+  try {
+    await ensureReady();
+    return server_default(req, res);
+  } catch (err) {
+    console.error("Vercel serverless invocation error:", err);
+    return res.status(500).json({
+      error: {
+        code: "INTERNAL_SERVER_ERROR",
+        message: err?.message || "Server error"
+      }
+    });
+  }
+};
+module.exports = handler;
 /*! Bundled license information:
 
 depd/index.js:
