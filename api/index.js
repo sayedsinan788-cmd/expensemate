@@ -48221,7 +48221,7 @@ function createApp() {
       origin(origin, callback) {
         if (!origin) return callback(null, true);
         if (!isProduction) return callback(null, true);
-        if (allowedOrigins.has(origin)) return callback(null, true);
+        if (allowedOrigins.has(origin) || origin.endsWith(".vercel.app")) return callback(null, true);
         return callback(null, false);
       },
       credentials: true
@@ -48229,7 +48229,7 @@ function createApp() {
   );
   app2.use(import_express12.default.json({ limit: "1mb" }));
   app2.use(import_express12.default.urlencoded({ extended: true }));
-  app2.get("/api/health", (req, res) => {
+  app2.get(["/api/health", "/health"], (req, res) => {
     res.json({
       status: "healthy",
       app: "ExpenseMate API",
@@ -48237,12 +48237,12 @@ function createApp() {
       timestamp: (/* @__PURE__ */ new Date()).toISOString()
     });
   });
-  app2.use("/api/v1", routes_default);
-  app2.use("/api/*", (req, res) => {
+  app2.use(["/api/v1", "/v1"], routes_default);
+  app2.use(["/api/*", "/v1/*"], (req, res) => {
     res.status(404).json({
       error: {
         code: "ROUTE_NOT_FOUND",
-        message: `Endpoint ${req.method} ${req.baseUrl} does not exist.`
+        message: `Endpoint ${req.method} ${req.originalUrl || req.url} does not exist.`
       }
     });
   });

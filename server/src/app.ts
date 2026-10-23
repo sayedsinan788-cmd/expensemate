@@ -21,7 +21,7 @@ export function createApp() {
         if (!origin) return callback(null, true);
         // In development, reflect any origin so LAN devices / emulators work.
         if (!isProduction) return callback(null, true);
-        if (allowedOrigins.has(origin)) return callback(null, true);
+        if (allowedOrigins.has(origin) || origin.endsWith('.vercel.app')) return callback(null, true);
         return callback(null, false);
       },
       credentials: true,
@@ -32,7 +32,7 @@ export function createApp() {
   app.use(express.urlencoded({ extended: true }));
 
   // Health check endpoint
-  app.get('/api/health', (req, res) => {
+  app.get(['/api/health', '/health'], (req, res) => {
     res.json({
       status: 'healthy',
       app: 'ExpenseMate API',
@@ -42,14 +42,14 @@ export function createApp() {
   });
 
   // Mount API v1
-  app.use('/api/v1', apiRoutes);
+  app.use(['/api/v1', '/v1'], apiRoutes);
 
   // 404 handler for unrecognized API routes
-  app.use('/api/*', (req, res) => {
+  app.use(['/api/*', '/v1/*'], (req, res) => {
     res.status(404).json({
       error: {
         code: 'ROUTE_NOT_FOUND',
-        message: `Endpoint ${req.method} ${req.baseUrl} does not exist.`,
+        message: `Endpoint ${req.method} ${req.originalUrl || req.url} does not exist.`,
       },
     });
   });
