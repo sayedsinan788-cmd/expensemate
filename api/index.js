@@ -32587,24 +32587,35 @@ async function initDatabase() {
   } catch (err) {
     SQL = await (0, import_sql.default)();
   }
-  let dbPath = config.databaseUrl;
-  if (!import_path2.default.isAbsolute(dbPath)) {
-    dbPath = import_path2.default.resolve(__dirname, "../../", dbPath);
-  }
+  let dbPath = resolveWritableDbPath();
   activeDbPath = dbPath;
-  const dbDir = import_path2.default.dirname(dbPath);
-  if (!import_fs.default.existsSync(dbDir)) {
-    import_fs.default.mkdirSync(dbDir, { recursive: true });
+  try {
+    const dbDir = import_path2.default.dirname(dbPath);
+    if (!import_fs.default.existsSync(dbDir)) {
+      import_fs.default.mkdirSync(dbDir, { recursive: true });
+    }
+  } catch (err) {
+    console.warn("Could not create database directory:", err);
   }
   if (import_fs.default.existsSync(dbPath)) {
-    const fileBuffer = import_fs.default.readFileSync(dbPath);
-    dbInstance = new SQL.Database(fileBuffer);
+    try {
+      const fileBuffer = import_fs.default.readFileSync(dbPath);
+      dbInstance = new SQL.Database(fileBuffer);
+    } catch {
+      dbInstance = new SQL.Database();
+      persistDatabase();
+    }
   } else {
     const localDbPath = import_path2.default.resolve(__dirname, "../../expensemate.db");
     if (import_fs.default.existsSync(localDbPath)) {
-      const fileBuffer = import_fs.default.readFileSync(localDbPath);
-      dbInstance = new SQL.Database(fileBuffer);
-      persistDatabase();
+      try {
+        const fileBuffer = import_fs.default.readFileSync(localDbPath);
+        dbInstance = new SQL.Database(fileBuffer);
+        persistDatabase();
+      } catch {
+        dbInstance = new SQL.Database();
+        persistDatabase();
+      }
     } else {
       dbInstance = new SQL.Database();
       persistDatabase();
@@ -32613,12 +32624,24 @@ async function initDatabase() {
   applyConnectionPragmas();
   return dbInstance;
 }
+function resolveWritableDbPath() {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  if (process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT || process.platform !== "win32" && import_fs.default.existsSync("/tmp")) {
+    return "/tmp/expensemate.db";
+  }
+  let p = config.databaseUrl || "expensemate.db";
+  return import_path2.default.isAbsolute(p) ? p : import_path2.default.resolve(__dirname, "../../", p);
+}
 function persistDatabase() {
   if (!dbInstance || !activeDbPath) return;
-  const data = dbInstance.export();
-  applyConnectionPragmas();
-  const buffer = Buffer.from(data);
-  import_fs.default.writeFileSync(activeDbPath, buffer);
+  try {
+    const data = dbInstance.export();
+    applyConnectionPragmas();
+    const buffer = Buffer.from(data);
+    import_fs.default.writeFileSync(activeDbPath, buffer);
+  } catch (err) {
+    console.warn("Could not persist database to disk (operating in-memory):", err);
+  }
 }
 function getDatabase() {
   if (!dbInstance) {

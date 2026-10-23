@@ -34,27 +34,38 @@ export async function initDatabase(): Promise<Database> {
     SQL = await initSqlJs();
   }
 
-  let dbPath = config.databaseUrl;
-  if (!path.isAbsolute(dbPath)) {
-    dbPath = path.resolve(__dirname, '../../', dbPath);
-  }
+  let dbPath = resolveWritableDbPath();
   activeDbPath = dbPath;
 
-  const dbDir = path.dirname(dbPath);
-  if (!fs.existsSync(dbDir)) {
-    fs.mkdirSync(dbDir, { recursive: true });
+  try {
+    const dbDir = path.dirname(dbPath);
+    if (!fs.existsSync(dbDir)) {
+      fs.mkdirSync(dbDir, { recursive: true });
+    }
+  } catch (err) {
+    console.warn('Could not create database directory:', err);
   }
 
   if (fs.existsSync(dbPath)) {
-    const fileBuffer = fs.readFileSync(dbPath);
-    dbInstance = new SQL.Database(fileBuffer);
+    try {
+      const fileBuffer = fs.readFileSync(dbPath);
+      dbInstance = new SQL.Database(fileBuffer);
+    } catch {
+      dbInstance = new SQL.Database();
+      persistDatabase();
+    }
   } else {
     // Check if an existing database file exists in project to initialize from
     const localDbPath = path.resolve(__dirname, '../../expensemate.db');
     if (fs.existsSync(localDbPath)) {
-      const fileBuffer = fs.readFileSync(localDbPath);
-      dbInstance = new SQL.Database(fileBuffer);
-      persistDatabase();
+      try {
+        const fileBuffer = fs.readFileSync(localDbPath);
+        dbInstance = new SQL.Database(fileBuffer);
+        persistDatabase();
+      } catch {
+        dbInstance = new SQL.Database();
+        persistDatabase();
+      }
     } else {
       dbInstance = new SQL.Database();
       persistDatabase();
@@ -67,13 +78,31 @@ export async function initDatabase(): Promise<Database> {
   return dbInstance;
 }
 
+function resolveWritableDbPath(): string {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  if (
+    process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT ||
+    (process.platform !== 'win32' && fs.existsSync('/tmp'))
+  ) {
+    return '/tmp/expensemate.db';
+  }
+  let p = config.databaseUrl || 'expensemate.db';
+  return path.isAbsolute(p) ? p : path.resolve(__dirname, '../../', p);
+}
+
 export function persistDatabase(): void {
   if (!dbInstance || !activeDbPath) return;
-  const data = dbInstance.export();
-  // `export()` re-opens the connection, so pragmas must be re-applied.
-  applyConnectionPragmas();
-  const buffer = Buffer.from(data);
-  fs.writeFileSync(activeDbPath, buffer);
+  try {
+    const data = dbInstance.export();
+    applyConnectionPragmas();
+    const buffer = Buffer.from(data);
+    fs.writeFileSync(activeDbPath, buffer);
+  } catch (err) {
+    console.warn('Could not persist database to disk (operating in-memory):', err);
+  }
 }
 
 export function getDatabase(): Database {
