@@ -2,6 +2,7 @@ import initSqlJs, { Database, SqlJsStatic } from 'sql.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from './index';
+import { getSqlWasmBinary } from './sqlWasmBinary';
 
 let SQL: SqlJsStatic | null = null;
 let dbInstance: Database | null = null;
@@ -27,15 +28,9 @@ export async function initDatabase(): Promise<Database> {
   }
 
   try {
-    const wasmPath = path.resolve(require.resolve('sql.js'), '../sql-wasm.wasm');
-    if (fs.existsSync(wasmPath)) {
-      const wasmBuffer = fs.readFileSync(wasmPath);
-      const wasmBinary = new Uint8Array(wasmBuffer);
-      SQL = await initSqlJs({ wasmBinary: wasmBinary.buffer as ArrayBuffer });
-    } else {
-      SQL = await initSqlJs();
-    }
-  } catch {
+    const wasmBinary = getSqlWasmBinary();
+    SQL = await initSqlJs({ wasmBinary });
+  } catch (err) {
     SQL = await initSqlJs();
   }
 
