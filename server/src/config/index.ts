@@ -36,7 +36,7 @@ export const config = {
   port: parseInt(process.env.PORT || '4000', 10),
   jwtSecret: process.env.JWT_SECRET || 'expensemate_jwt_dev_secret_key_change_in_production_2026',
   jwtExpiresIn: '7d',
-  databaseUrl: process.env.DATABASE_URL || 'expensemate.db',
+  databaseUrl: process.env.DATABASE_URL || (process.env.VERCEL ? '/tmp/expensemate.db' : 'expensemate.db'),
   aiProvider: (process.env.AI_PROVIDER || 'gemini').toLowerCase(),
   aiApiKey: process.env.AI_API_KEY || '',
   aiModel: process.env.AI_MODEL || (process.env.AI_PROVIDER === 'openai' ? 'gpt-4o-mini' : 'gemini-1.5-flash'),
