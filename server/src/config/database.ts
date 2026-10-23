@@ -26,7 +26,18 @@ export async function initDatabase(): Promise<Database> {
     return dbInstance;
   }
 
-  SQL = await initSqlJs();
+  try {
+    const wasmPath = path.resolve(require.resolve('sql.js'), '../sql-wasm.wasm');
+    if (fs.existsSync(wasmPath)) {
+      const wasmBuffer = fs.readFileSync(wasmPath);
+      const wasmBinary = new Uint8Array(wasmBuffer);
+      SQL = await initSqlJs({ wasmBinary: wasmBinary.buffer as ArrayBuffer });
+    } else {
+      SQL = await initSqlJs();
+    }
+  } catch {
+    SQL = await initSqlJs();
+  }
 
   let dbPath = config.databaseUrl;
   if (!path.isAbsolute(dbPath)) {
@@ -43,8 +54,16 @@ export async function initDatabase(): Promise<Database> {
     const fileBuffer = fs.readFileSync(dbPath);
     dbInstance = new SQL.Database(fileBuffer);
   } else {
-    dbInstance = new SQL.Database();
-    persistDatabase();
+    // Check if an existing database file exists in project to initialize from
+    const localDbPath = path.resolve(__dirname, '../../expensemate.db');
+    if (fs.existsSync(localDbPath)) {
+      const fileBuffer = fs.readFileSync(localDbPath);
+      dbInstance = new SQL.Database(fileBuffer);
+      persistDatabase();
+    } else {
+      dbInstance = new SQL.Database();
+      persistDatabase();
+    }
   }
 
   // Enable foreign keys

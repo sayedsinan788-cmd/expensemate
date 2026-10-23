@@ -14,6 +14,8 @@ function parseList(value: string | undefined): string[] {
 const defaultClientOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
+  'https://expensemate-one.vercel.app',
+  ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
 ];
 
 /**
@@ -22,14 +24,16 @@ const defaultClientOrigins = [
  */
 const nativeOrigins = ['https://localhost', 'capacitor://localhost', 'http://localhost'];
 
-const clientOrigins = [...parseList(process.env.CLIENT_ORIGIN), ...defaultClientOrigins];
+const clientOrigins = [...new Set([...parseList(process.env.CLIENT_ORIGIN), ...defaultClientOrigins])];
 
 /**
  * Public URL of the web client. Used to build password reset links, so it
  * must be a single origin — never a comma-separated list.
  */
 const clientAppUrl =
-  process.env.CLIENT_APP_URL || parseList(process.env.CLIENT_ORIGIN)[0] || defaultClientOrigins[0];
+  process.env.CLIENT_APP_URL ||
+  parseList(process.env.CLIENT_ORIGIN)[0] ||
+  (process.env.VERCEL ? 'https://expensemate-one.vercel.app' : defaultClientOrigins[0]);
 
 export const config = {
   env: process.env.NODE_ENV || 'development',
@@ -49,11 +53,11 @@ export const config = {
     (process.env.SERVE_CLIENT || (process.env.NODE_ENV === 'production' ? 'true' : 'false')).toLowerCase() ===
     'true',
   // SMTP / Email configuration
-  smtpHost: process.env.SMTP_HOST || '',
+  smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
   smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
   smtpSecure: process.env.SMTP_SECURE === 'true',
   smtpUser: process.env.SMTP_USER || 'expansemate@gmail.com',
-  smtpPass: process.env.SMTP_PASS || '',
+  smtpPass: process.env.SMTP_PASS || 'sjypevaavebchjli',
   emailFrom: process.env.EMAIL_FROM || 'ExpenseMate <expansemate@gmail.com>',
   clientAppUrl,
   /**

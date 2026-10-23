@@ -66,6 +66,14 @@ export async function runSeeds(): Promise<void> {
     demoUser = { id: res.lastInsertRowId };
   }
 
+  const existingSinan = queryOne('SELECT id FROM users WHERE email = ?', ['sayedsinan4477@gmail.com']);
+  if (!existingSinan) {
+    execute(
+      'INSERT INTO users (name, email, password_hash, role, currency) VALUES (?, ?, ?, ?, ?)',
+      ['sayed muhammad sinan', 'sayedsinan4477@gmail.com', demoHash, 'user', '₹']
+    );
+  }
+
   if (demoUser && demoUser.id) {
     const demoId = demoUser.id;
     const txCount = queryOne<{ count: number }>('SELECT COUNT(*) as count FROM transactions WHERE user_id = ?', [demoId]);
