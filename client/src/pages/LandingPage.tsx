@@ -6,26 +6,21 @@ import {
   TrendingUp,
   PieChart,
   Bot,
-  ShieldCheck,
   ArrowRight,
   Sparkles,
   Lock,
-  User,
   Shield,
   Smartphone,
-  CheckCircle2,
 } from 'lucide-react';
 
 export interface LandingPageProps {
   onGetStarted: () => void;
   onLogin: () => void;
-  onQuickDemoLogin: (role: 'user' | 'admin') => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onGetStarted,
   onLogin,
-  onQuickDemoLogin,
 }) => {
   const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
 
@@ -172,138 +167,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </Button>
         </div>
 
-        {/* Fast Instant Demo Card */}
-        <div
-          className="glass-panel"
-          style={{
-            width: '100%',
-            maxWidth: '540px',
-            padding: '16px 20px',
-            borderRadius: 'var(--radius-lg)',
-            marginBottom: '40px',
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            border: '1px solid var(--border-subtle)',
-            boxSizing: 'border-box',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              fontSize: '11.5px',
-              fontWeight: 700,
-              color: 'var(--income-color)',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-              marginBottom: '12px',
-            }}
-          >
-            <Sparkles size={13} />
-            <span>Instant Demo Logins • Synthetic Data Only</span>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-              gap: '10px',
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => onQuickDemoLogin('user')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                padding: '10px 14px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-main)',
-                cursor: 'pointer',
-                textAlign: 'left',
-                transition: 'all var(--transition-fast)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(16, 185, 129, 0.12)';
-                e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.3)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
-                e.currentTarget.style.borderColor = 'var(--border-subtle)';
-              }}
-            >
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                  color: 'var(--income-color)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <User size={16} />
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '13px', fontWeight: 600 }}>User Demo</span>
-                <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>Personal finances</span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onQuickDemoLogin('admin')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                padding: '10px 14px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-main)',
-                cursor: 'pointer',
-                textAlign: 'left',
-                transition: 'all var(--transition-fast)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 0.12)';
-                e.currentTarget.style.borderColor = 'rgba(99, 102, 241, 0.3)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
-                e.currentTarget.style.borderColor = 'var(--border-subtle)';
-              }}
-            >
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'rgba(99, 102, 241, 0.2)',
-                  color: 'var(--ai-primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <ShieldCheck size={16} />
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '13px', fontWeight: 600 }}>Admin Portal</span>
-                <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>System oversight</span>
-              </div>
-            </button>
-          </div>
-        </div>
 
         {/* Feature Grid */}
         <div

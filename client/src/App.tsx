@@ -18,7 +18,7 @@ import { AppLayout } from './components/layout/AppLayout';
 import { TransactionModal } from './pages/transactions/TransactionModal';
 
 function AppContent() {
-  const { user, isAuthenticated, loading, login } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
   const { dataVersion } = useSync();
   const [currentPage, setCurrentPage] = useState<string>('dashboard');
   const [showAuth, setShowAuth] = useState<boolean>(() => {
@@ -109,24 +109,7 @@ function AppContent() {
     );
   }
 
-  // Handle Quick Demo Login from Landing Page
-  const handleQuickDemoLogin = async (role: 'user' | 'admin') => {
-    try {
-      if (role === 'admin') {
-        await login({ email: 'admin@expensemate.com', password: 'Admin@123' });
-        setCurrentPage('admin');
-      } else {
-        await login({ email: 'demo@expensemate.com', password: 'Demo@123' });
-        setCurrentPage('dashboard');
-      }
-    } catch (err) {
-      console.error('Quick demo login error', err);
-      setShowAuth(true);
-      setAuthMode('login');
-    }
-  };
 
-  // If not authenticated: show landing page or auth screen
   if (!isAuthenticated) {
     if (showAuth) {
       return (
@@ -151,7 +134,6 @@ function AppContent() {
           setAuthMode('login');
           setShowAuth(true);
         }}
-        onQuickDemoLogin={handleQuickDemoLogin}
       />
     );
   }

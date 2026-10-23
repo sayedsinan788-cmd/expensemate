@@ -11,14 +11,12 @@ import {
   Lock,
   User,
   ArrowLeft,
-  Sparkles,
   KeyRound,
   CheckCircle2,
   AlertCircle,
   ExternalLink,
   Eye,
   EyeOff,
-  ShieldCheck,
 } from 'lucide-react';
 
 export type AuthMode = 'login' | 'register' | 'forgot-password' | 'reset-password';
@@ -268,20 +266,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
   };
 
-  const autofillDemo = (type: 'user' | 'admin') => {
-    if (type === 'user') {
-      setEmail('demo@expensemate.com');
-      setPassword('Demo@123');
-      switchMode('login');
-    } else {
-      setEmail('admin@expensemate.com');
-      setPassword('Admin@123');
-      switchMode('login');
-    }
-    setError(null);
-    setFieldErrors({});
-  };
-
   return (
     <div
       style={{
@@ -385,57 +369,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           </p>
         </div>
 
-        {/* One-Click Demo Fast-login Card (On login and register) */}
-        {(mode === 'login' || mode === 'register') && (
-          <div
-            style={{
-              marginBottom: '20px',
-              padding: '12px 14px',
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid var(--border-subtle)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '11px',
-                fontWeight: 700,
-                color: 'var(--income-color)',
-                letterSpacing: '0.05em',
-                textTransform: 'uppercase',
-                marginBottom: '8px',
-              }}
-            >
-              <Sparkles size={13} />
-              <span>One-Click Demo Logins • Synthetic Data</span>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                icon={<User size={14} />}
-                onClick={() => autofillDemo('user')}
-                style={{ fontSize: '12.5px', height: '36px' }}
-              >
-                User Demo
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                icon={<ShieldCheck size={14} />}
-                onClick={() => autofillDemo('admin')}
-                style={{ fontSize: '12.5px', height: '36px' }}
-              >
-                Admin Demo
-              </Button>
-            </div>
-          </div>
-        )}
 
         {/* Error notification banner */}
         {error && (
