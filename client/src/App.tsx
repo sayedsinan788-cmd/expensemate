@@ -44,6 +44,7 @@ function AppContent() {
   });
   const [isQuickAddOpen, setIsQuickAddOpen] = useState<boolean>(false);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
+  const prevUserIdRef = React.useRef<number | null>(null);
 
   // Clear query string once handled
   const handleClearResetToken = () => {
@@ -52,6 +53,23 @@ function AppContent() {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   };
+
+  // Automatically route authenticated users to the correct portal (Admin vs User Dashboard)
+  useEffect(() => {
+    if (user) {
+      if (user.id !== prevUserIdRef.current) {
+        prevUserIdRef.current = user.id;
+        setShowAuth(false);
+        if (user.role === 'admin') {
+          setCurrentPage('admin');
+        } else {
+          setCurrentPage('dashboard');
+        }
+      }
+    } else {
+      prevUserIdRef.current = null;
+    }
+  }, [user]);
 
   // When a background sync uploads offline changes, remount the active page so
   // it refetches the authoritative server state.

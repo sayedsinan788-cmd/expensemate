@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { Select } from '../../components/common/Select';
+import { LegalModal } from '../../components/common/LegalModal';
 import {
   Wallet,
   Mail,
@@ -17,6 +18,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  ShieldCheck,
 } from 'lucide-react';
 
 export type AuthMode = 'login' | 'register' | 'forgot-password' | 'reset-password';
@@ -41,22 +43,33 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [currency, setCurrency] = useState('₹');
+
+  // Password visibility toggles
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Validation field-specific errors
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Reset password flow fields
   const [activeToken, setActiveToken] = useState(resetToken);
   const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
   const [tokenVerifiedEmail, setTokenVerifiedEmail] = useState<string | null>(null);
 
   // Async states
   const [loading, setLoading] = useState(false);
   const [tokenVerifying, setTokenVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDuplicateEmail, setIsDuplicateEmail] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [emailPreviewUrl, setEmailPreviewUrl] = useState<string | null>(null);
   const [devResetToken, setDevResetToken] = useState<string | null>(null);
+
+  // Legal modal state
+  const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
 
   // Sync mode with prop changes or URL token
   useEffect(() => {
@@ -97,24 +110,82 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const switchMode = (newMode: AuthMode) => {
     setMode(newMode);
     setError(null);
+    setIsDuplicateEmail(false);
+    setFieldErrors({});
     setSuccessMessage(null);
     setEmailPreviewUrl(null);
     setDevResetToken(null);
+    setPassword('');
+    setConfirmPassword('');
+  };
+
+  // Client-side validation helper
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!email.trim()) {
+      errors.email = 'Email address is required.';
+    } else if (!emailRegex.test(email.trim())) {
+      errors.email = 'Please enter a valid email address (e.g. name@example.com).';
+    }
+
+    if (mode === 'register') {
+      if (!name.trim()) {
+        errors.name = 'Full name is required.';
+      } else if (name.trim().length < 2) {
+        errors.name = 'Full name must be at least 2 characters.';
+      }
+
+      if (!password) {
+        errors.password = 'Password is required.';
+      } else if (password.length < 6) {
+        errors.password = 'Password must be at least 6 characters.';
+      }
+
+      if (!confirmPassword) {
+        errors.confirmPassword = 'Please confirm your password.';
+      } else if (password !== confirmPassword) {
+        errors.confirmPassword = 'Passwords do not match.';
+      }
+    } else if (mode === 'login') {
+      if (!password) {
+        errors.password = 'Password is required.';
+      }
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleLoginOrRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setIsDuplicateEmail(false);
+
+    if (!validateForm()) {
+      return;
+    }
+
     setLoading(true);
 
     try {
       if (mode === 'login') {
-        await login({ email, password });
+        await login({ email: email.trim(), password });
       } else {
-        await register({ name, email, password, currency });
+        await register({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          currency,
+        });
       }
     } catch (err: any) {
-      setError(err.message || 'Authentication failed. Please check your credentials.');
+      const msg = err.message || 'Authentication failed. Please check your credentials.';
+      setError(msg);
+      if (msg.toLowerCase().includes('already exists') || msg.toLowerCase().includes('conflict')) {
+        setIsDuplicateEmail(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -126,10 +197,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setSuccessMessage(null);
     setEmailPreviewUrl(null);
     setDevResetToken(null);
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email.trim() || !emailRegex.test(email.trim())) {
+      setError('Please enter a valid registered email address.');
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const res = await api.auth.forgotPassword(email);
+      const res = await api.auth.forgotPassword(email.trim());
       setSuccessMessage(
         res.message || 'If an account exists with this email, password reset instructions have been sent.'
       );
@@ -156,7 +234,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       return;
     }
 
-    if (newPassword !== confirmPassword) {
+    if (newPassword !== resetConfirmPassword) {
       setError('Passwords do not match. Please re-enter.');
       return;
     }
@@ -182,6 +260,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         setEmail(res.email);
       }
       setPassword('');
+      setConfirmPassword('');
     } catch (err: any) {
       setError(err.message || 'Failed to reset password. The link may have expired.');
     } finally {
@@ -200,6 +279,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       switchMode('login');
     }
     setError(null);
+    setFieldErrors({});
   };
 
   return (
@@ -211,15 +291,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '24px',
+        padding: '24px 16px',
+        boxSizing: 'border-box',
+        width: '100%',
+        overflowX: 'hidden',
       }}
     >
-      {/* Top Navigation */}
-      <div style={{ width: '100%', maxWidth: '440px', marginBottom: '16px' }}>
+      {/* Top Back Navigation */}
+      <div style={{ width: '100%', maxWidth: '440px', marginBottom: '14px' }}>
         <button
+          type="button"
           onClick={onBackToLanding}
           style={{
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
             color: 'var(--text-muted)',
@@ -228,8 +312,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             cursor: 'pointer',
             background: 'none',
             border: 'none',
-            padding: 0,
+            padding: '6px 0',
+            transition: 'color var(--transition-fast)',
           }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-main)')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
         >
           <ArrowLeft size={16} />
           <span>Back to Home</span>
@@ -241,18 +328,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         style={{
           width: '100%',
           maxWidth: '440px',
-          padding: '36px',
+          padding: '30px 24px',
           backgroundColor: 'var(--bg-card-solid)',
-          boxShadow: '0 20px 40px -15px rgba(0, 0, 0, 0.4)',
+          boxShadow: '0 20px 40px -15px rgba(0, 0, 0, 0.5)',
           borderRadius: 'var(--radius-lg, 16px)',
+          border: '1px solid var(--border-subtle)',
+          boxSizing: 'border-box',
         }}
       >
         {/* Header Icon & Title */}
-        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '22px' }}>
           <div
             style={{
-              width: '52px',
-              height: '52px',
+              width: '48px',
+              height: '48px',
               borderRadius: 'var(--radius-md)',
               background:
                 mode === 'forgot-password' || mode === 'reset-password'
@@ -262,7 +351,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               color: '#ffffff',
-              margin: '0 auto 14px auto',
+              margin: '0 auto 12px auto',
               boxShadow:
                 mode === 'forgot-password' || mode === 'reset-password'
                   ? '0 4px 14px rgba(59, 130, 246, 0.4)'
@@ -270,40 +359,40 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             }}
           >
             {mode === 'forgot-password' ? (
-              <Mail size={24} />
+              <Mail size={22} />
             ) : mode === 'reset-password' ? (
-              <KeyRound size={24} />
+              <KeyRound size={22} />
             ) : (
-              <Wallet size={24} />
+              <Wallet size={22} />
             )}
           </div>
 
-          <h2 style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 6px 0' }}>
-            {mode === 'login' && 'Sign in to ExpenseMate'}
-            {mode === 'register' && 'Create an Account'}
+          <h2 style={{ fontSize: '21px', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
+            {mode === 'login' && 'Sign In to ExpenseMate'}
+            {mode === 'register' && 'Create Your Account'}
             {mode === 'forgot-password' && 'Forgot Password'}
             {mode === 'reset-password' && 'Set New Password'}
           </h2>
 
-          <p style={{ fontSize: '13px', color: 'var(--text-dim)', margin: 0 }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-dim)', margin: 0, lineHeight: 1.5 }}>
             {mode === 'login' && 'Access your personal finance dashboard and records'}
             {mode === 'register' && 'Start your journey to organized budgeting and wealth tracking'}
-            {mode === 'forgot-password' && 'Enter your email and we’ll send you password recovery instructions'}
+            {mode === 'forgot-password' && 'Enter your email and we’ll send password recovery instructions'}
             {mode === 'reset-password' &&
               (tokenVerifiedEmail
-                ? `Create a new password for ${tokenVerifiedEmail}`
+                ? `Create a secure new password for ${tokenVerifiedEmail}`
                 : 'Choose a strong, new password for your account')}
           </p>
         </div>
 
-        {/* Demo Fast-login Buttons (Only on login or register) */}
+        {/* One-Click Demo Fast-login Card (On login and register) */}
         {(mode === 'login' || mode === 'register') && (
           <div
             style={{
-              marginBottom: '22px',
-              padding: '12px',
+              marginBottom: '20px',
+              padding: '12px 14px',
               borderRadius: 'var(--radius-md)',
-              backgroundColor: 'var(--bg-app)',
+              backgroundColor: 'rgba(255, 255, 255, 0.03)',
               border: '1px solid var(--border-subtle)',
             }}
           >
@@ -313,69 +402,110 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 alignItems: 'center',
                 gap: '6px',
                 fontSize: '11px',
-                fontWeight: 600,
+                fontWeight: 700,
                 color: 'var(--income-color)',
+                letterSpacing: '0.05em',
                 textTransform: 'uppercase',
                 marginBottom: '8px',
               }}
             >
               <Sparkles size={13} />
-              <span>One-Click Demo Logins</span>
+              <span>One-Click Demo Logins • Synthetic Data</span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <Button type="button" variant="secondary" size="sm" onClick={() => autofillDemo('user')}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                icon={<User size={14} />}
+                onClick={() => autofillDemo('user')}
+                style={{ fontSize: '12.5px', height: '36px' }}
+              >
                 User Demo
               </Button>
-              <Button type="button" variant="secondary" size="sm" onClick={() => autofillDemo('admin')}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                icon={<ShieldCheck size={14} />}
+                onClick={() => autofillDemo('admin')}
+                style={{ fontSize: '12.5px', height: '36px' }}
+              >
                 Admin Demo
               </Button>
             </div>
           </div>
         )}
 
-        {/* Error notice */}
+        {/* Error notification banner */}
         {error && (
           <div
+            role="alert"
             style={{
               display: 'flex',
-              alignItems: 'flex-start',
-              gap: '10px',
+              flexDirection: 'column',
+              gap: '6px',
               padding: '12px 14px',
               borderRadius: 'var(--radius-sm, 8px)',
               backgroundColor: 'var(--expense-bg)',
               color: 'var(--expense-color)',
               fontSize: '13px',
               border: '1px solid var(--expense-border)',
-              marginBottom: '20px',
+              marginBottom: '18px',
+              lineHeight: 1.45,
             }}
           >
-            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div>{error}</div>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+              <div>{error}</div>
+            </div>
+
+            {/* Quick action if duplicate account */}
+            {isDuplicateEmail && (
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                style={{
+                  alignSelf: 'flex-start',
+                  marginTop: '4px',
+                  color: 'var(--income-color)',
+                  fontWeight: 600,
+                  fontSize: '12px',
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                }}
+              >
+                Click here to Sign In with this email →
+              </button>
+            )}
           </div>
         )}
 
-        {/* Success message / Email Sent card */}
+        {/* Success message / Dev preview card */}
         {successMessage && (
           <div
+            role="status"
             style={{
               display: 'flex',
               flexDirection: 'column',
               gap: '10px',
-              padding: '14px',
+              padding: '12px 14px',
               borderRadius: 'var(--radius-sm, 8px)',
               backgroundColor: 'rgba(16, 185, 129, 0.1)',
               color: 'var(--income-color)',
               fontSize: '13px',
               border: '1px solid rgba(16, 185, 129, 0.25)',
-              marginBottom: '20px',
+              marginBottom: '18px',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-              <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: '1px' }} />
+              <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
               <div style={{ fontWeight: 500 }}>{successMessage}</div>
             </div>
 
-            {/* Email preview link if local Ethereal account was used */}
             {emailPreviewUrl && (
               <a
                 href={emailPreviewUrl}
@@ -401,7 +531,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               </a>
             )}
 
-            {/* If in dev mode and reset token is provided, quick shortcut */}
             {devResetToken && mode === 'forgot-password' && (
               <button
                 type="button"
@@ -424,7 +553,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   marginTop: '2px',
                 }}
               >
-                Instant reset link (localhost test)
+                Instant reset link (local test)
               </button>
             )}
           </div>
@@ -434,7 +563,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         {/* VIEW 1 & 2: LOGIN / REGISTER FORM                            */}
         {/* ============================================================ */}
         {(mode === 'login' || mode === 'register') && (
-          <form onSubmit={handleLoginOrRegister} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <form onSubmit={handleLoginOrRegister} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {mode === 'register' && (
               <Input
                 label="Full Name"
@@ -442,8 +571,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 placeholder="e.g. Rahul Sharma"
                 leftIcon={<User size={16} />}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                error={fieldErrors.name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: '' }));
+                }}
                 required
+                autoComplete="name"
               />
             )}
 
@@ -453,7 +587,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               placeholder="name@example.com"
               leftIcon={<Mail size={16} />}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              error={fieldErrors.email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
+              }}
               required
               autoComplete="email"
             />
@@ -464,10 +602,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
                 leftIcon={<Lock size={16} />}
+                error={fieldErrors.password}
+                helperText={mode === 'register' ? 'Must be at least 6 characters long' : undefined}
                 rightIcon={
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
                     style={{
                       background: 'none',
                       border: 'none',
@@ -475,19 +617,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
-                      padding: 0,
+                      padding: '4px',
                     }}
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 }
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
+                }}
                 required
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               />
 
-              {/* Forgot password link */}
               {mode === 'login' && (
                 <div style={{ textAlign: 'right', marginTop: '6px' }}>
                   <button
@@ -512,6 +656,43 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               )}
             </div>
 
+            {/* Confirm Password (Only on Signup) */}
+            {mode === 'register' && (
+              <Input
+                label="Confirm Password"
+                type={showConfirmPassword ? 'text' : 'password'}
+                placeholder="Re-enter your password"
+                leftIcon={<Lock size={16} />}
+                error={fieldErrors.confirmPassword}
+                rightIcon={
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    aria-pressed={showConfirmPassword}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--text-dim)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: '4px',
+                    }}
+                  >
+                    {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                }
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (fieldErrors.confirmPassword) setFieldErrors((prev) => ({ ...prev, confirmPassword: '' }));
+                }}
+                required
+                autoComplete="new-password"
+              />
+            )}
+
             {mode === 'register' && (
               <Select
                 label="Preferred Currency Symbol"
@@ -523,13 +704,79 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   { value: '€', label: '€ (EUR - Euro)' },
                   { value: '£', label: '£ (GBP - British Pound)' },
                   { value: '¥', label: '¥ (JPY - Japanese Yen)' },
+                  { value: 'A$', label: 'A$ (AUD - Australian Dollar)' },
+                  { value: 'C$', label: 'C$ (CAD - Canadian Dollar)' },
+                  { value: 'AED', label: 'AED (UAE Dirham)' },
                 ]}
               />
             )}
 
-            <Button type="submit" variant="primary" size="lg" loading={loading} style={{ marginTop: '8px' }}>
+            {/* Submit Button */}
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={loading}
+              disabled={loading}
+              style={{
+                width: '100%',
+                marginTop: '6px',
+                height: '46px',
+                backgroundColor: 'var(--income-color)',
+                color: '#ffffff',
+                fontWeight: 700,
+                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+              }}
+            >
               {mode === 'login' ? 'Sign In' : 'Create Free Account'}
             </Button>
+
+            {/* Terms of Service & Privacy Policy Notice on Signup */}
+            {mode === 'register' && (
+              <p
+                style={{
+                  fontSize: '11.5px',
+                  color: 'var(--text-dim)',
+                  textAlign: 'center',
+                  margin: '4px 0 0 0',
+                  lineHeight: 1.5,
+                }}
+              >
+                By creating an account, you agree to our{' '}
+                <button
+                  type="button"
+                  onClick={() => setLegalModal('terms')}
+                  style={{
+                    color: 'var(--text-muted)',
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    fontSize: '11.5px',
+                  }}
+                >
+                  Terms of Service
+                </button>{' '}
+                and{' '}
+                <button
+                  type="button"
+                  onClick={() => setLegalModal('privacy')}
+                  style={{
+                    color: 'var(--text-muted)',
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    fontSize: '11.5px',
+                  }}
+                >
+                  Privacy Policy
+                </button>
+                .
+              </p>
+            )}
           </form>
         )}
 
@@ -537,7 +784,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         {/* VIEW 3: FORGOT PASSWORD FORM                                 */}
         {/* ============================================================ */}
         {mode === 'forgot-password' && (
-          <form onSubmit={handleForgotPassword} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <form onSubmit={handleForgotPassword} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <Input
               label="Account Email Address"
               type="email"
@@ -550,7 +797,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               helperText="We will send a secure password reset link to this address."
             />
 
-            <Button type="submit" variant="primary" size="lg" loading={loading} style={{ marginTop: '4px' }}>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={loading}
+              disabled={loading}
+              style={{
+                width: '100%',
+                marginTop: '4px',
+                height: '46px',
+                backgroundColor: 'var(--income-color)',
+                color: '#ffffff',
+                fontWeight: 700,
+              }}
+            >
               Send Reset Link
             </Button>
 
@@ -559,7 +820,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               variant="ghost"
               size="md"
               onClick={() => switchMode('login')}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '4px' }}
             >
               <ArrowLeft size={16} />
               <span>Back to Sign In</span>
@@ -597,13 +858,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   variant="primary"
                   size="lg"
                   onClick={() => switchMode('login')}
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', backgroundColor: 'var(--income-color)', color: '#ffffff' }}
                 >
                   Proceed to Sign In
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <Input
                   label="New Password"
                   type={showPassword ? 'text' : 'password'}
@@ -613,6 +874,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                       style={{
                         background: 'none',
                         border: 'none',
@@ -620,7 +882,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        padding: 0,
+                        padding: '4px',
                       }}
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -635,15 +897,40 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                 <Input
                   label="Confirm New Password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showConfirmPassword ? 'text' : 'password'}
                   placeholder="Re-enter your new password"
                   leftIcon={<Lock size={16} />}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  rightIcon={
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--text-dim)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        padding: '4px',
+                      }}
+                    >
+                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  }
+                  value={resetConfirmPassword}
+                  onChange={(e) => setResetConfirmPassword(e.target.value)}
                   required
                 />
 
-                <Button type="submit" variant="primary" size="lg" loading={loading} style={{ marginTop: '8px' }}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  loading={loading}
+                  disabled={loading}
+                  style={{ width: '100%', marginTop: '6px', height: '46px', backgroundColor: 'var(--income-color)', color: '#ffffff' }}
+                >
                   Update Password
                 </Button>
 
@@ -652,7 +939,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   variant="ghost"
                   size="md"
                   onClick={() => switchMode('login')}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '4px' }}
                 >
                   <ArrowLeft size={16} />
                   <span>Back to Sign In</span>
@@ -664,7 +951,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
         {/* Mode Toggle Footer (Only for Login & Register) */}
         {(mode === 'login' || mode === 'register') && (
-          <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)' }}>
+          <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)' }}>
             {mode === 'login' ? (
               <>
                 Don't have an account?{' '}
@@ -705,6 +992,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           </div>
         )}
       </div>
+
+      {/* Legal Modal */}
+      {legalModal && (
+        <LegalModal
+          isOpen={true}
+          type={legalModal}
+          onClose={() => setLegalModal(null)}
+        />
+      )}
     </div>
   );
 };
+
+export default AuthPage;
