@@ -43,6 +43,73 @@ function normalizeBase(url: string): string {
   return url.trim().replace(/\/+$/, '');
 }
 
+export type ApiBaseValidationResult =
+  | { valid: true; normalized: string; warning?: string }
+  | { valid: false; error: string };
+
+/**
+ * Validates a user-provided backend base URL before saving.
+ * Allows http/https, localhost, loopback, and private/LAN IPs.
+ * Blocks obviously invalid schemes/values.
+ */
+export function validateApiBaseUrl(url: string): ApiBaseValidationResult {
+  const trimmed = url.trim();
+  if (trimmed === '') {
+    return { valid: true, normalized: '' };
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { valid: false, error: 'Enter a valid URL (e.g. http://192.168.1.10:4000).' };
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { valid: false, error: 'Only http:// or https:// URLs are supported.' };
+  }
+
+  // Disallow paths/query/hash on the base origin - user should enter origin only
+  if (parsed.pathname && parsed.pathname !== '/') {
+    return {
+      valid: false,
+      error: 'Enter the server origin only (no path). e.g. http://192.168.1.10:4000',
+    };
+  }
+  if (parsed.search || parsed.hash) {
+    return { valid: false, error: 'Remove query strings or fragments from the URL.' };
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  const isLocal =
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]' ||
+    hostname === '::1' ||
+    hostname.endsWith('.local');
+
+  const isPrivateIp = (() => {
+    const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(hostname);
+    if (!ipv4) return false;
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if (a === 10) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 169 && b === 254) return true;
+    return false;
+  })();
+
+  let warning: string | undefined;
+  if (isPrivateIp && parsed.protocol === 'http:') {
+    warning =
+      'Private IP addresses (like 192.168.x.x) usually work only on the same local network. For deployed apps use your production backend URL.';
+  } else if (isLocal && parsed.protocol === 'http:') {
+    warning = 'Using a local HTTP server. This is fine for development/LAN.';
+  }
+
+  return { valid: true, normalized: normalizeBase(trimmed), warning };
+}
+
 export function getStoredApiBase(): string | null {
   try {
     return localStorage.getItem(API_BASE_STORAGE_KEY);

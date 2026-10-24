@@ -59,7 +59,7 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const summary = await syncAll();
       setLastSyncedAt(offlineQueue.getLastSyncedAt());
-      if (summary.queue.uploaded > 0 || summary.detections.uploaded > 0) {
+      if (summary.queue.uploaded > 0 || summary.detections.uploaded > 0 || summary.queue.remaining === 0) {
         setDataVersion((v) => v + 1);
       }
       if (summary.queue.conflicts.length > 0) {

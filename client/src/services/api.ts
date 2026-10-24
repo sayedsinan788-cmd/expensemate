@@ -432,19 +432,42 @@ export const api = {
   },
 
   admin: {
+    getOverview: () => request('/admin/overview', {}, { cache: true }),
     getUsers: () => request('/admin/users', {}, { cache: true }),
-    deleteUser: (id: number) => request(`/admin/users/${id}`, { method: 'DELETE' }, { invalidateAll: true }),
+    updateUserStatus: (id: number, payload: { action?: 'promote' | 'demote'; role?: 'user' | 'admin' }) =>
+      request('/admin/users/' + id + '/status', { method: 'PATCH', body: JSON.stringify(payload) }, { invalidateAll: true }),
+    deleteUser: (id: number) => request('/admin/users/' + id, { method: 'DELETE' }, { invalidateAll: true }),
     getCategories: () => request('/admin/categories', {}, { cache: true }),
     createCategory: (cat: any) =>
       request('/admin/categories', { method: 'POST', body: JSON.stringify(cat) }, { invalidateAll: true }),
     updateCategory: (id: number, cat: any) =>
-      request(`/admin/categories/${id}`, { method: 'PATCH', body: JSON.stringify(cat) }, { invalidateAll: true }),
-    deleteCategory: (id: number) =>
-      request(`/admin/categories/${id}`, { method: 'DELETE' }, { invalidateAll: true }),
+      request('/admin/categories/' + id, { method: 'PATCH', body: JSON.stringify(cat) }, { invalidateAll: true }),
+    deleteCategory: (id: number) => request('/admin/categories/' + id, { method: 'DELETE' }, { invalidateAll: true }),
     getStats: () => request('/admin/stats', {}, { cache: true }),
+    getSystemHealth: () => request('/admin/system/health', {}, { cache: false }),
+    createBackup: async () => {
+      const token = getToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(apiUrl('/admin/backup/create'), { method: 'POST', headers });
+      if (!res.ok) {
+        let data: any = {};
+        try {
+          data = await res.json();
+        } catch (e) {
+          // ignore
+        }
+        throw toApiError(res.status, data);
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get('content-disposition') || '';
+      const m = cd.match(/filename="([^"]+)"/);
+      const filename = m ? m[1] : 'expensemate-backup-' + Date.now() + '.db';
+      return { blob, filename };
+    },
+    getAuditLogs: () => request('/admin/audit-logs', {}, { cache: false }),
+    getFeedback: () => request('/admin/feedback', {}, { cache: false }),
   },
 };
 
-function tempIdFor(): number {
-  return -((Date.now() % 1_000_000_000) + Math.floor(Math.random() * 1000));
-}
+function tempIdFor(){ return -((Date.now() % 1000000000) + Math.floor(Math.random() * 1000)); }

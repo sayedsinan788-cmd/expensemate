@@ -9,6 +9,19 @@ let dbInstance: Database | null = null;
 let activeDbPath: string = '';
 
 /**
+ * Absolute path to the project root (the folder containing the root
+ * `expensemate.db` and scripts like `makeadmin.js`). `__dirname` is either
+ * `server/src/config` in dev or `server/dist/config` after a build, so three
+ * levels up lands on the project root in both cases.
+ *
+ * Relative database paths are resolved against this instead of
+ * `process.cwd()`, because `npm run dev --workspace=server` sets the cwd to
+ * `server/` while scripts run from the root. Mixing the two made the server
+ * and setup scripts silently read/write different database files.
+ */
+const PROJECT_ROOT = path.resolve(__dirname, '../../../');
+
+/**
  * Applies the connection-level pragmas the app depends on.
  *
  * `Database.export()` closes and re-opens the underlying SQLite connection to
@@ -56,7 +69,7 @@ export async function initDatabase(): Promise<Database> {
     }
   } else {
     // Check if an existing database file exists in project to initialize from
-    const localDbPath = path.resolve(__dirname, '../../expensemate.db');
+    const localDbPath = path.resolve(PROJECT_ROOT, 'expensemate.db');
     if (fs.existsSync(localDbPath)) {
       try {
         const fileBuffer = fs.readFileSync(localDbPath);
@@ -79,7 +92,6 @@ export async function initDatabase(): Promise<Database> {
 }
 
 function resolveWritableDbPath(): string {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   if (
     process.env.VERCEL ||
     process.env.VERCEL_ENV ||
@@ -87,10 +99,13 @@ function resolveWritableDbPath(): string {
     process.env.LAMBDA_TASK_ROOT ||
     (process.platform !== 'win32' && fs.existsSync('/tmp'))
   ) {
+    if (process.env.DATABASE_URL && path.isAbsolute(process.env.DATABASE_URL)) {
+      return process.env.DATABASE_URL;
+    }
     return '/tmp/expensemate.db';
   }
-  let p = config.databaseUrl || 'expensemate.db';
-  return path.isAbsolute(p) ? p : path.resolve(__dirname, '../../', p);
+  const p = process.env.DATABASE_URL || config.databaseUrl || 'expensemate.db';
+  return path.isAbsolute(p) ? p : path.resolve(PROJECT_ROOT, p);
 }
 
 export function persistDatabase(): void {
@@ -110,6 +125,10 @@ export function getDatabase(): Database {
     throw new Error('Database not initialized. Call initDatabase() first.');
   }
   return dbInstance;
+}
+
+export function getActiveDbPath(): string {
+  return activeDbPath;
 }
 
 export function query<T = any>(sql: string, params: any[] = []): T[] {
