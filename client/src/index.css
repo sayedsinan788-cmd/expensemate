@@ -217,7 +217,6 @@ input, select, textarea {
 html {
   -webkit-text-size-adjust: 100%;
   min-height: 100%;
-  overflow-x: hidden;
 }
 
 body {
@@ -226,6 +225,8 @@ body {
   padding-right: env(safe-area-inset-right, 0px);
   overscroll-behavior-y: none;
   overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-y;
   width: 100%;
   position: relative;
 }
@@ -234,7 +235,6 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
   width: 100%;
 }
 
