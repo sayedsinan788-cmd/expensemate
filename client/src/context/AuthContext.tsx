@@ -11,7 +11,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   loading: boolean;
-  login: (credentials: { email: string; password: string }) => Promise<void>;
+  login: (credentials: { email: string; password: string; role?: 'user' | 'admin' }) => Promise<void>;
   register: (userData: { name: string; email: string; password: string; currency?: string }) => Promise<void>;
   logout: () => void;
   updateUser: (user: User) => void;
@@ -42,8 +42,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadUser();
   }, [token]);
 
-  const login = async (credentials: { email: string; password: string }) => {
+  const login = async (credentials: { email: string; password: string; role?: 'user' | 'admin' }) => {
     const res = await api.auth.login(credentials);
+    // Defence in depth: the server is authoritative, but never persist a
+    // session whose role does not match what the user selected.
+    if (credentials.role && res.user.role !== credentials.role) {
+      throw new Error(
+        credentials.role === 'admin'
+          ? 'This account does not have administrator access.'
+          : 'This account is an administrator account. Select Admin to sign in.'
+      );
+    }
     persistToken(res.token);
     setToken(res.token);
     setUser(res.user);

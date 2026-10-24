@@ -123,7 +123,7 @@ function detectionQueue(id: number, op: 'confirm' | 'dismiss' | 'update', label:
 
 export const api = {
   auth: {
-    login: (credentials: { email: string; password: string }) =>
+    login: (credentials: { email: string; password: string; role?: 'user' | 'admin' }) =>
       request('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
     register: (userData: { name: string; email: string; password: string; currency?: string }) =>
       request('/auth/register', { method: 'POST', body: JSON.stringify(userData) }),

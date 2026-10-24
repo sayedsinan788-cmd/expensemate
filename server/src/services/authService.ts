@@ -12,6 +12,18 @@ function hashResetToken(token: string): string {
 }
 
 /**
+ * Shared password policy. Kept server-side so a modified client cannot skip it.
+ * Returns a human-readable validation message, or null when the password is valid.
+ */
+export function validatePasswordStrength(password: string): string | null {
+  if (password.length < 8) return 'Password must be at least 8 characters long.';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return 'Password must include at least one letter and one number.';
+  }
+  return null;
+}
+
+/**
  * Resolves the origin a password reset link should point at.
  *
  * The browser-supplied origin is only trusted when it is a known client
@@ -78,8 +90,9 @@ export const authService = {
       throw new Error('Name, email, and password are required.');
     }
 
-    if (data.password.length < 6) {
-      throw new Error('Password must be at least 6 characters long.');
+    const passwordError = validatePasswordStrength(data.password);
+    if (passwordError) {
+      throw new Error(passwordError);
     }
 
     const email = data.email.toLowerCase().trim();
@@ -106,7 +119,7 @@ export const authService = {
     };
   },
 
-  async login(data: { email: string; password: string }) {
+  async login(data: { email: string; password: string; role?: 'user' | 'admin' }) {
     if (!data.email || !data.password) {
       throw new Error('Email and password are required.');
     }
@@ -119,6 +132,18 @@ export const authService = {
     const isValid = bcrypt.compareSync(data.password, user.password_hash);
     if (!isValid) {
       throw new Error('Invalid email or password.');
+    }
+
+    // The requested account type is a UI preference, never an authorization
+    // grant. Roles always come from the stored user record and the signed JWT.
+    if (data.role && data.role !== user.role) {
+      const roleError: any = new Error(
+        data.role === 'admin'
+          ? 'This account does not have administrator access. Choose User to sign in, or contact an administrator.'
+          : 'This account is an administrator account. Select Admin to sign in.'
+      );
+      roleError.code = 'ROLE_MISMATCH';
+      throw roleError;
     }
 
     const token = this.generateToken(user);
@@ -210,8 +235,12 @@ export const authService = {
     if (!token) {
       throw new Error('Password reset token is required.');
     }
-    if (!newPassword || newPassword.length < 6) {
-      throw new Error('New password must be at least 6 characters long.');
+    if (!newPassword) {
+      throw new Error('New password is required.');
+    }
+    const passwordError = validatePasswordStrength(newPassword);
+    if (passwordError) {
+      throw new Error(passwordError);
     }
 
     // Verify token validity

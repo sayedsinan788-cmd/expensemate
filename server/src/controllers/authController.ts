@@ -21,6 +21,9 @@ export const authController = {
       const result = await authService.login(req.body);
       return sendSuccess(res, result);
     } catch (err: any) {
+      if (err.code === 'ROLE_MISMATCH') {
+        return sendError(res, 'ROLE_MISMATCH', err.message, 403);
+      }
       return sendError(res, 'INVALID_CREDENTIALS', err.message, 401);
     }
   },

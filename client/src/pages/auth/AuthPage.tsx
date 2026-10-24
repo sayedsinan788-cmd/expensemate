@@ -1,25 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
-import { Button } from '../../components/common/Button';
-import { Input } from '../../components/common/Input';
-import { Select } from '../../components/common/Select';
 import { LegalModal } from '../../components/common/LegalModal';
 import {
-  Wallet,
-  Mail,
-  Lock,
-  User,
-  ArrowLeft,
-  KeyRound,
-  CheckCircle2,
   AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
   ExternalLink,
   Eye,
   EyeOff,
+  Lock,
+  Mail,
+  ShieldCheck,
+  User,
 } from 'lucide-react';
 
 export type AuthMode = 'login' | 'register' | 'forgot-password' | 'reset-password';
+type AccountType = 'user' | 'admin';
 
 export interface AuthPageProps {
   initialMode?: AuthMode;
@@ -27,6 +24,90 @@ export interface AuthPageProps {
   onResetTokenConsumed?: () => void;
   onBackToLanding: () => void;
 }
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function passwordPolicyError(value: string): string | null {
+  if (value.length < 8) return 'Password must be at least 8 characters.';
+  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) {
+    return 'Password must include at least one letter and one number.';
+  }
+  return null;
+}
+
+/* ── Shared brand header used across all auth views ─────────────────── */
+const AuthBrandHeader: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <div className="auth2-brand-bar">
+    <button type="button" className="auth2-back-btn" onClick={onBack} aria-label="Go back to home">
+      <ArrowLeft size={18} />
+    </button>
+    <div className="auth2-brand" role="img" aria-label="ExpenseMate logo">
+      <div className="auth2-brand-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="10" fill="#10b981" />
+          <rect x="7" y="14" width="6" height="3" rx="1.5" fill="white" />
+          <rect x="7" y="20" width="6" height="3" rx="1.5" fill="white" />
+          <rect x="7" y="26" width="6" height="3" rx="1.5" fill="white" />
+          <rect x="17" y="10" width="16" height="3" rx="1.5" fill="white" opacity="0.7" />
+          <rect x="17" y="17" width="12" height="3" rx="1.5" fill="white" />
+          <rect x="17" y="24" width="14" height="3" rx="1.5" fill="white" opacity="0.7" />
+        </svg>
+      </div>
+      <div className="auth2-brand-text">
+        <span className="auth2-brand-name">Expense<span className="auth2-brand-accent">Mate</span></span>
+        <span className="auth2-brand-tagline">TRACK · PLAN · SAVE · GROW</span>
+      </div>
+    </div>
+  </div>
+);
+
+/* ── Styled input with left icon and optional right slot ─────────────── */
+interface StyledInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  leftIcon: React.ReactNode;
+  rightSlot?: React.ReactNode;
+  error?: string;
+  helperText?: string;
+}
+
+const StyledInput: React.FC<StyledInputProps> = ({
+  label,
+  leftIcon,
+  rightSlot,
+  error,
+  helperText,
+  id,
+  ...rest
+}) => {
+  const inputId = id || `input-${label.replace(/\s+/g, '-').toLowerCase()}`;
+  return (
+    <div className="auth2-field">
+      <label className="auth2-label" htmlFor={inputId}>{label}</label>
+      <div className={`auth2-input-wrap${error ? ' auth2-input-wrap--error' : ''}`}>
+        <span className="auth2-input-icon" aria-hidden="true">{leftIcon}</span>
+        <input id={inputId} className="auth2-input" {...rest} />
+        {rightSlot && <span className="auth2-input-right">{rightSlot}</span>}
+      </div>
+      {error && <span className="auth2-field-error" role="alert">{error}</span>}
+      {helperText && !error && <span className="auth2-field-hint">{helperText}</span>}
+    </div>
+  );
+};
+
+/* ── Eye toggle button ───────────────────────────────────────────────── */
+const EyeToggle: React.FC<{ show: boolean; onToggle: () => void; label?: string }> = ({
+  show, onToggle, label,
+}) => (
+  <button
+    type="button"
+    className="auth2-eye-btn"
+    onClick={onToggle}
+    aria-label={show ? `Hide ${label || 'password'}` : `Show ${label || 'password'}`}
+    aria-pressed={show}
+  >
+    {show ? <EyeOff size={17} /> : <Eye size={17} />}
+  </button>
+);
 
 export const AuthPage: React.FC<AuthPageProps> = ({
   initialMode = 'login',
@@ -43,15 +124,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [currency, setCurrency] = useState('₹');
+  const [accountType, setAccountType] = useState<AccountType>('user');
+  const [consent, setConsent] = useState(false);
 
-  // Password visibility toggles
+  // Password visibility
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Validation field-specific errors
+  // Field-level errors
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  // Reset password flow fields
+  // Reset password flow
   const [activeToken, setActiveToken] = useState(resetToken);
   const [newPassword, setNewPassword] = useState('');
   const [resetConfirmPassword, setResetConfirmPassword] = useState('');
@@ -66,10 +149,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [emailPreviewUrl, setEmailPreviewUrl] = useState<string | null>(null);
   const [devResetToken, setDevResetToken] = useState<string | null>(null);
 
-  // Legal modal state
+  // Legal modal
   const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
 
-  // Sync mode with prop changes or URL token
+  // Sync mode with prop changes
   useEffect(() => {
     if (resetToken) {
       setActiveToken(resetToken);
@@ -77,7 +160,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
   }, [resetToken]);
 
-  // When in reset-password mode, verify token validity
+  // Verify reset token
   useEffect(() => {
     if (mode === 'reset-password' && activeToken) {
       let isMounted = true;
@@ -99,9 +182,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           }
         });
 
-      return () => {
-        isMounted = false;
-      };
+      return () => { isMounted = false; };
     }
   }, [mode, activeToken]);
 
@@ -115,16 +196,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setDevResetToken(null);
     setPassword('');
     setConfirmPassword('');
+    setConsent(false);
   };
 
-  // Client-side validation helper
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!email.trim()) {
       errors.email = 'Email address is required.';
-    } else if (!emailRegex.test(email.trim())) {
+    } else if (!EMAIL_PATTERN.test(email.trim())) {
       errors.email = 'Please enter a valid email address (e.g. name@example.com).';
     }
 
@@ -137,14 +217,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
       if (!password) {
         errors.password = 'Password is required.';
-      } else if (password.length < 6) {
-        errors.password = 'Password must be at least 6 characters.';
+      } else {
+        const policyError = passwordPolicyError(password);
+        if (policyError) errors.password = policyError;
       }
 
       if (!confirmPassword) {
         errors.confirmPassword = 'Please confirm your password.';
       } else if (password !== confirmPassword) {
         errors.confirmPassword = 'Passwords do not match.';
+      }
+
+      if (!consent) {
+        errors.consent = 'Please accept the Terms of Service and Privacy Policy to continue.';
       }
     } else if (mode === 'login') {
       if (!password) {
@@ -161,15 +246,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setError(null);
     setIsDuplicateEmail(false);
 
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     setLoading(true);
 
     try {
       if (mode === 'login') {
-        await login({ email: email.trim(), password });
+        await login({ email: email.trim(), password, role: accountType });
       } else {
         await register({
           name: name.trim(),
@@ -196,8 +279,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setEmailPreviewUrl(null);
     setDevResetToken(null);
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email.trim() || !emailRegex.test(email.trim())) {
+    if (!email.trim() || !EMAIL_PATTERN.test(email.trim())) {
       setError('Please enter a valid registered email address.');
       return;
     }
@@ -209,12 +291,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       setSuccessMessage(
         res.message || 'If an account exists with this email, password reset instructions have been sent.'
       );
-      if (res.previewUrl) {
-        setEmailPreviewUrl(res.previewUrl);
-      }
-      if (res.resetToken) {
-        setDevResetToken(res.resetToken);
-      }
+      if (res.previewUrl) setEmailPreviewUrl(res.previewUrl);
+      if (res.resetToken) setDevResetToken(res.resetToken);
     } catch (err: any) {
       setError(err.message || 'Failed to send password reset email. Please try again.');
     } finally {
@@ -227,10 +305,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setError(null);
     setSuccessMessage(null);
 
-    if (newPassword.length < 6) {
-      setError('Password must be at least 6 characters long.');
-      return;
-    }
+    const policyError = passwordPolicyError(newPassword);
+    if (policyError) { setError(policyError); return; }
 
     if (newPassword !== resetConfirmPassword) {
       setError('Passwords do not match. Please re-enter.');
@@ -245,18 +321,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setLoading(true);
 
     try {
-      const res = await api.auth.resetPassword({
-        token: activeToken,
-        newPassword,
-      });
-
+      const res = await api.auth.resetPassword({ token: activeToken, newPassword });
       setSuccessMessage(res.message || 'Password reset successfully! You can now log in.');
-      if (onResetTokenConsumed) {
-        onResetTokenConsumed();
-      }
-      if (res.email) {
-        setEmail(res.email);
-      }
+      if (onResetTokenConsumed) onResetTokenConsumed();
+      if (res.email) setEmail(res.email);
       setPassword('');
       setConfirmPassword('');
     } catch (err: any) {
@@ -266,667 +334,516 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
   };
 
-  return (
-    <div
-      style={{
-        minHeight: '100vh',
-        backgroundColor: 'var(--bg-app)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px 16px',
-        boxSizing: 'border-box',
-        width: '100%',
-        overflowX: 'hidden',
-      }}
-    >
-      {/* Top Back Navigation */}
-      <div style={{ width: '100%', maxWidth: '440px', marginBottom: '14px' }}>
-        <button
-          type="button"
-          onClick={onBackToLanding}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            color: 'var(--text-muted)',
-            fontSize: '13px',
-            fontWeight: 500,
-            cursor: 'pointer',
-            background: 'none',
-            border: 'none',
-            padding: '6px 0',
-            transition: 'color var(--transition-fast)',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-main)')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
-        >
-          <ArrowLeft size={16} />
-          <span>Back to Home</span>
-        </button>
+  /* ── Shared feedback banners ─────────────────────────────────────────── */
+  const errorBanner = error && (
+    <div className="auth2-alert auth2-alert--error" role="alert">
+      <AlertCircle size={16} aria-hidden="true" />
+      <div className="auth2-alert-body">
+        <span>{error}</span>
+        {isDuplicateEmail && (
+          <button
+            type="button"
+            className="auth2-alert-action"
+            onClick={() => switchMode('login')}
+          >
+            Sign in with this email instead →
+          </button>
+        )}
       </div>
+    </div>
+  );
 
-      <div
-        className="glass-panel animate-fade-in"
-        style={{
-          width: '100%',
-          maxWidth: '440px',
-          padding: '30px 24px',
-          backgroundColor: 'var(--bg-card-solid)',
-          boxShadow: '0 20px 40px -15px rgba(0, 0, 0, 0.5)',
-          borderRadius: 'var(--radius-lg, 16px)',
-          border: '1px solid var(--border-subtle)',
-          boxSizing: 'border-box',
-        }}
-      >
-        {/* Header Icon & Title */}
-        <div style={{ textAlign: 'center', marginBottom: '22px' }}>
-          <div
-            style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: 'var(--radius-md)',
-              background:
-                mode === 'forgot-password' || mode === 'reset-password'
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)'
-                  : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              margin: '0 auto 12px auto',
-              boxShadow:
-                mode === 'forgot-password' || mode === 'reset-password'
-                  ? '0 4px 14px rgba(59, 130, 246, 0.4)'
-                  : '0 4px 14px rgba(16, 185, 129, 0.4)',
+  const successBanner = successMessage && (
+    <div className="auth2-alert auth2-alert--success" role="status">
+      <CheckCircle2 size={16} aria-hidden="true" />
+      <div className="auth2-alert-body">
+        <span>{successMessage}</span>
+        {emailPreviewUrl && (
+          <a
+            href={emailPreviewUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="auth2-email-preview-link"
+          >
+            <span>View Sent Email (Dev Preview)</span>
+            <ExternalLink size={13} aria-hidden="true" />
+          </a>
+        )}
+        {devResetToken && mode === 'forgot-password' && (
+          <button
+            type="button"
+            className="auth2-alert-action"
+            onClick={() => {
+              setActiveToken(devResetToken);
+              switchMode('reset-password');
             }}
           >
-            {mode === 'forgot-password' ? (
-              <Mail size={22} />
-            ) : mode === 'reset-password' ? (
-              <KeyRound size={22} />
-            ) : (
-              <Wallet size={22} />
-            )}
-          </div>
+            Instant reset link (local test)
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
-          <h2 style={{ fontSize: '21px', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
-            {mode === 'login' && 'Sign In to ExpenseMate'}
-            {mode === 'register' && 'Create Your Account'}
-            {mode === 'forgot-password' && 'Forgot Password'}
-            {mode === 'reset-password' && 'Set New Password'}
-          </h2>
+  /* ════════════════════════════════════════════════════════════════════════
+     RENDER
+  ════════════════════════════════════════════════════════════════════════ */
+  return (
+    <div className="auth2-page">
+      <div className="auth2-scroll-area">
+        <AuthBrandHeader onBack={onBackToLanding} />
 
-          <p style={{ fontSize: '13px', color: 'var(--text-dim)', margin: 0, lineHeight: 1.5 }}>
-            {mode === 'login' && 'Access your personal finance dashboard and records'}
-            {mode === 'register' && 'Start your journey to organized budgeting and wealth tracking'}
-            {mode === 'forgot-password' && 'Enter your email and we’ll send password recovery instructions'}
-            {mode === 'reset-password' &&
-              (tokenVerifiedEmail
-                ? `Create a secure new password for ${tokenVerifiedEmail}`
-                : 'Choose a strong, new password for your account')}
-          </p>
-        </div>
-
-
-        {/* Error notification banner */}
-        {error && (
-          <div
-            role="alert"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-              padding: '12px 14px',
-              borderRadius: 'var(--radius-sm, 8px)',
-              backgroundColor: 'var(--expense-bg)',
-              color: 'var(--expense-color)',
-              fontSize: '13px',
-              border: '1px solid var(--expense-border)',
-              marginBottom: '18px',
-              lineHeight: 1.45,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>{error}</div>
+        {/* ── VIEW: LOGIN ────────────────────────────────────────────── */}
+        {mode === 'login' && (
+          <div className="auth2-container animate-fade-in">
+            {/* Icon header */}
+            <div className="auth2-icon-header">
+              <div className="auth2-icon-badge auth2-icon-badge--green" aria-hidden="true">
+                <Lock size={28} />
+              </div>
+              <h1 className="auth2-title">Welcome Back</h1>
+              <p className="auth2-subtitle">
+                Sign in to your ExpenseMate account and continue your financial journey.
+              </p>
             </div>
 
-            {/* Quick action if duplicate account */}
-            {isDuplicateEmail && (
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                style={{
-                  alignSelf: 'flex-start',
-                  marginTop: '4px',
-                  color: 'var(--income-color)',
-                  fontWeight: 600,
-                  fontSize: '12px',
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
+            {errorBanner}
+            {successBanner}
+
+            <form className="auth2-form" onSubmit={handleLoginOrRegister} noValidate>
+              {/* Account type selector */}
+              <div className="auth2-field">
+                <span className="auth2-label">Account Type</span>
+                <div className="auth2-type-selector" role="radiogroup" aria-label="Account type">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={accountType === 'user'}
+                    className={`auth2-type-btn${accountType === 'user' ? ' auth2-type-btn--active' : ''}`}
+                    onClick={() => setAccountType('user')}
+                    id="auth-type-user"
+                  >
+                    <User size={16} aria-hidden="true" />
+                    <span>User</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={accountType === 'admin'}
+                    className={`auth2-type-btn${accountType === 'admin' ? ' auth2-type-btn--active' : ''}`}
+                    onClick={() => setAccountType('admin')}
+                    id="auth-type-admin"
+                  >
+                    <ShieldCheck size={16} aria-hidden="true" />
+                    <span>Admin</span>
+                  </button>
+                </div>
+                {accountType === 'admin' && (
+                  <div className="auth2-role-note">
+                    <ShieldCheck size={13} aria-hidden="true" />
+                    <span>Administrator access is verified securely on the server after sign in.</span>
+                  </div>
+                )}
+              </div>
+
+              <StyledInput
+                label="Email Address"
+                id="login-email"
+                type="email"
+                placeholder="name@example.com"
+                leftIcon={<Mail size={16} />}
+                value={email}
+                error={fieldErrors.email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors(p => ({ ...p, email: '' }));
                 }}
+                required
+                autoComplete="email"
+                inputMode="email"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+
+              <div>
+                <StyledInput
+                  label="Password"
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Your password"
+                  leftIcon={<Lock size={16} />}
+                  rightSlot={<EyeToggle show={showPassword} onToggle={() => setShowPassword(v => !v)} />}
+                  value={password}
+                  error={fieldErrors.password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) setFieldErrors(p => ({ ...p, password: '' }));
+                  }}
+                  required
+                  autoComplete="current-password"
+                />
+                <div className="auth2-forgot-row">
+                  <button
+                    type="button"
+                    className="auth2-forgot-btn"
+                    onClick={() => switchMode('forgot-password')}
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                id="login-submit-btn"
+                className="auth2-submit-btn"
+                disabled={loading}
               >
-                Click here to Sign In with this email →
+                {loading ? (
+                  <span className="auth2-spinner" aria-hidden="true" />
+                ) : null}
+                <span>Sign In</span>
+                {!loading && <span className="auth2-btn-arrow" aria-hidden="true">→</span>}
               </button>
-            )}
+            </form>
+
+            {/* Divider + switch */}
+            <div className="auth2-divider"><span>or</span></div>
+            <div className="auth2-switch">
+              Don't have an account?{' '}
+              <button type="button" onClick={() => switchMode('register')}>Create one</button>
+            </div>
+
+            {/* Security section */}
+            <div className="auth2-security-card">
+              <div className="auth2-security-icon" aria-hidden="true">
+                <ShieldCheck size={20} />
+              </div>
+              <div>
+                <p className="auth2-security-title">Your data is safe with us</p>
+                <p className="auth2-security-desc">
+                  We use industry-standard security measures to protect your information.
+                </p>
+              </div>
+            </div>
           </div>
         )}
 
-        {/* Success message / Dev preview card */}
-        {successMessage && (
-          <div
-            role="status"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-              padding: '12px 14px',
-              borderRadius: 'var(--radius-sm, 8px)',
-              backgroundColor: 'rgba(16, 185, 129, 0.1)',
-              color: 'var(--income-color)',
-              fontSize: '13px',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
-              marginBottom: '18px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-              <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
-              <div style={{ fontWeight: 500 }}>{successMessage}</div>
+        {/* ── VIEW: REGISTER ─────────────────────────────────────────── */}
+        {mode === 'register' && (
+          <div className="auth2-container animate-fade-in">
+            {/* Icon header */}
+            <div className="auth2-icon-header">
+              <div className="auth2-icon-badge auth2-icon-badge--green" aria-hidden="true">
+                <User size={28} />
+              </div>
+              <h1 className="auth2-title">Create an Account</h1>
+              <p className="auth2-subtitle">
+                Start your journey to organized budgeting and wealth tracking.
+              </p>
             </div>
 
-            {emailPreviewUrl && (
-              <a
-                href={emailPreviewUrl}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  alignSelf: 'flex-start',
-                  backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                  color: '#34d399',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  marginTop: '4px',
-                }}
-              >
-                <span>View Sent Email (Dev Preview)</span>
-                <ExternalLink size={13} />
-              </a>
-            )}
+            {errorBanner}
+            {successBanner}
 
-            {devResetToken && mode === 'forgot-password' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveToken(devResetToken);
-                  switchMode('reset-password');
-                }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  alignSelf: 'flex-start',
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-main)',
-                  textDecoration: 'underline',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  padding: 0,
-                  marginTop: '2px',
-                }}
-              >
-                Instant reset link (local test)
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* ============================================================ */}
-        {/* VIEW 1 & 2: LOGIN / REGISTER FORM                            */}
-        {/* ============================================================ */}
-        {(mode === 'login' || mode === 'register') && (
-          <form onSubmit={handleLoginOrRegister} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {mode === 'register' && (
-              <Input
+            <form className="auth2-form" onSubmit={handleLoginOrRegister} noValidate>
+              <StyledInput
                 label="Full Name"
+                id="register-name"
                 type="text"
-                placeholder="e.g. Rahul Sharma"
+                placeholder="e.g. Sayed Sinan"
                 leftIcon={<User size={16} />}
                 value={name}
                 error={fieldErrors.name}
                 onChange={(e) => {
                   setName(e.target.value);
-                  if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: '' }));
+                  if (fieldErrors.name) setFieldErrors(p => ({ ...p, name: '' }));
                 }}
                 required
                 autoComplete="name"
+                autoCapitalize="words"
               />
-            )}
 
-            <Input
-              label="Email Address"
-              type="email"
-              placeholder="name@example.com"
-              leftIcon={<Mail size={16} />}
-              value={email}
-              error={fieldErrors.email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
-              }}
-              required
-              autoComplete="email"
-            />
-
-            <div>
-              <Input
-                label="Password"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
-                leftIcon={<Lock size={16} />}
-                error={fieldErrors.password}
-                helperText={mode === 'register' ? 'Must be at least 6 characters long' : undefined}
-                rightIcon={
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--text-dim)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      padding: '4px',
-                    }}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                }
-                value={password}
+              <StyledInput
+                label="Email Address"
+                id="register-email"
+                type="email"
+                placeholder="name@example.com"
+                leftIcon={<Mail size={16} />}
+                value={email}
+                error={fieldErrors.email}
                 onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors(p => ({ ...p, email: '' }));
                 }}
                 required
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                autoComplete="email"
+                inputMode="email"
+                autoCapitalize="none"
+                spellCheck={false}
               />
 
-              {mode === 'login' && (
-                <div style={{ textAlign: 'right', marginTop: '6px' }}>
-                  <button
-                    type="button"
-                    onClick={() => switchMode('forgot-password')}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      color: 'var(--text-dim)',
-                      fontSize: '12px',
-                      cursor: 'pointer',
-                      fontWeight: 500,
-                      transition: 'color var(--transition-fast)',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--income-color)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-dim)')}
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Confirm Password (Only on Signup) */}
-            {mode === 'register' && (
-              <Input
-                label="Confirm Password"
-                type={showConfirmPassword ? 'text' : 'password'}
-                placeholder="Re-enter your password"
+              <StyledInput
+                label="Password"
+                id="register-password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Create a strong password"
                 leftIcon={<Lock size={16} />}
-                error={fieldErrors.confirmPassword}
-                rightIcon={
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                    aria-pressed={showConfirmPassword}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--text-dim)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      padding: '4px',
-                    }}
-                  >
-                    {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                }
-                value={confirmPassword}
+                rightSlot={<EyeToggle show={showPassword} onToggle={() => setShowPassword(v => !v)} />}
+                value={password}
+                error={fieldErrors.password}
+                helperText="At least 8 characters with a mix of letters, numbers and symbols."
                 onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  if (fieldErrors.confirmPassword) setFieldErrors((prev) => ({ ...prev, confirmPassword: '' }));
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors(p => ({ ...p, password: '' }));
                 }}
                 required
                 autoComplete="new-password"
               />
-            )}
 
-            {mode === 'register' && (
-              <Select
-                label="Preferred Currency Symbol"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                options={[
-                  { value: '₹', label: '₹ (INR - Indian Rupee)' },
-                  { value: '$', label: '$ (USD - US Dollar)' },
-                  { value: '€', label: '€ (EUR - Euro)' },
-                  { value: '£', label: '£ (GBP - British Pound)' },
-                  { value: '¥', label: '¥ (JPY - Japanese Yen)' },
-                  { value: 'A$', label: 'A$ (AUD - Australian Dollar)' },
-                  { value: 'C$', label: 'C$ (CAD - Canadian Dollar)' },
-                  { value: 'AED', label: 'AED (UAE Dirham)' },
-                ]}
-              />
-            )}
-
-            {/* Submit Button */}
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              loading={loading}
-              disabled={loading}
-              style={{
-                width: '100%',
-                marginTop: '6px',
-                height: '46px',
-                backgroundColor: 'var(--income-color)',
-                color: '#ffffff',
-                fontWeight: 700,
-                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
-              }}
-            >
-              {mode === 'login' ? 'Sign In' : 'Create Free Account'}
-            </Button>
-
-            {/* Terms of Service & Privacy Policy Notice on Signup */}
-            {mode === 'register' && (
-              <p
-                style={{
-                  fontSize: '11.5px',
-                  color: 'var(--text-dim)',
-                  textAlign: 'center',
-                  margin: '4px 0 0 0',
-                  lineHeight: 1.5,
+              <StyledInput
+                label="Confirm Password"
+                id="register-confirm-password"
+                type={showConfirmPassword ? 'text' : 'password'}
+                placeholder="Re-enter your password"
+                leftIcon={<Lock size={16} />}
+                rightSlot={<EyeToggle show={showConfirmPassword} onToggle={() => setShowConfirmPassword(v => !v)} label="confirm password" />}
+                value={confirmPassword}
+                error={fieldErrors.confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (fieldErrors.confirmPassword) setFieldErrors(p => ({ ...p, confirmPassword: '' }));
                 }}
-              >
-                By creating an account, you agree to our{' '}
-                <button
-                  type="button"
-                  onClick={() => setLegalModal('terms')}
-                  style={{
-                    color: 'var(--text-muted)',
-                    textDecoration: 'underline',
-                    cursor: 'pointer',
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
-                    fontSize: '11.5px',
-                  }}
-                >
-                  Terms of Service
-                </button>{' '}
-                and{' '}
-                <button
-                  type="button"
-                  onClick={() => setLegalModal('privacy')}
-                  style={{
-                    color: 'var(--text-muted)',
-                    textDecoration: 'underline',
-                    cursor: 'pointer',
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
-                    fontSize: '11.5px',
-                  }}
-                >
-                  Privacy Policy
-                </button>
-                .
-              </p>
-            )}
-          </form>
-        )}
+                required
+                autoComplete="new-password"
+              />
 
-        {/* ============================================================ */}
-        {/* VIEW 3: FORGOT PASSWORD FORM                                 */}
-        {/* ============================================================ */}
-        {mode === 'forgot-password' && (
-          <form onSubmit={handleForgotPassword} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <Input
-              label="Account Email Address"
-              type="email"
-              placeholder="Enter your registered email"
-              leftIcon={<Mail size={16} />}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoFocus
-              helperText="We will send a secure password reset link to this address."
-            />
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              loading={loading}
-              disabled={loading}
-              style={{
-                width: '100%',
-                marginTop: '4px',
-                height: '46px',
-                backgroundColor: 'var(--income-color)',
-                color: '#ffffff',
-                fontWeight: 700,
-              }}
-            >
-              Send Reset Link
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="md"
-              onClick={() => switchMode('login')}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '4px' }}
-            >
-              <ArrowLeft size={16} />
-              <span>Back to Sign In</span>
-            </Button>
-          </form>
-        )}
-
-        {/* ============================================================ */}
-        {/* VIEW 4: RESET NEW PASSWORD FORM                              */}
-        {/* ============================================================ */}
-        {mode === 'reset-password' && (
-          <div>
-            {tokenVerifying ? (
-              <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--text-muted)' }}>
-                <div
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    margin: '0 auto 12px auto',
-                    borderRadius: '50%',
-                    border: '3px solid var(--border-subtle)',
-                    borderTopColor: '#3b82f6',
-                    animation: 'spin 0.8s linear infinite',
-                  }}
-                />
-                <span style={{ fontSize: '13px' }}>Verifying reset link...</span>
+              {/* Currency dropdown */}
+              <div className="auth2-field">
+                <label className="auth2-label" htmlFor="register-currency">Preferred Currency Symbol</label>
+                <div className="auth2-currency-wrap">
+                  <span className="auth2-currency-icon" aria-hidden="true">
+                    {currency === '₹' ? '₹' : currency === '$' ? '$' : currency === '€' ? '€' : currency === '£' ? '£' : currency === '¥' ? '¥' : currency}
+                  </span>
+                  <select
+                    id="register-currency"
+                    className="auth2-currency-select"
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value)}
+                  >
+                    <option value="₹">INR - Indian Rupee</option>
+                    <option value="$">USD - US Dollar</option>
+                    <option value="€">EUR - Euro</option>
+                    <option value="£">GBP - British Pound</option>
+                    <option value="¥">JPY - Japanese Yen</option>
+                    <option value="A$">AUD - Australian Dollar</option>
+                    <option value="C$">CAD - Canadian Dollar</option>
+                    <option value="AED">AED - UAE Dirham</option>
+                  </select>
+                  <span className="auth2-currency-chevron" aria-hidden="true">▾</span>
+                </div>
               </div>
-            ) : successMessage ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', textAlign: 'center' }}>
-                <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0' }}>
-                  Your password has been updated. Please sign in with your new credentials.
-                </p>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="lg"
-                  onClick={() => switchMode('login')}
-                  style={{ width: '100%', backgroundColor: 'var(--income-color)', color: '#ffffff' }}
-                >
-                  Proceed to Sign In
-                </Button>
-              </div>
-            ) : (
-              <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <Input
-                  label="New Password"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Minimum 6 characters"
-                  leftIcon={<Lock size={16} />}
-                  rightIcon={
+
+              {/* Consent */}
+              <div>
+                <div className="auth2-consent">
+                  <input
+                    id="register-consent"
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => {
+                      setConsent(e.target.checked);
+                      if (fieldErrors.consent) setFieldErrors(p => ({ ...p, consent: '' }));
+                    }}
+                    className="auth2-checkbox"
+                  />
+                  <label htmlFor="register-consent" className="auth2-consent-label">
+                    I agree to the{' '}
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--text-dim)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        padding: '4px',
-                      }}
+                      className="auth2-legal-link"
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setLegalModal('terms'); }}
                     >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      Terms of Service
                     </button>
-                  }
+                    {' '}and{' '}
+                    <button
+                      type="button"
+                      className="auth2-legal-link"
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setLegalModal('privacy'); }}
+                    >
+                      Privacy Policy
+                    </button>
+                  </label>
+                </div>
+                {fieldErrors.consent && (
+                  <span className="auth2-field-error" role="alert">{fieldErrors.consent}</span>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                id="register-submit-btn"
+                className="auth2-submit-btn"
+                disabled={loading}
+              >
+                {loading ? (
+                  <span className="auth2-spinner" aria-hidden="true" />
+                ) : null}
+                <span>Create Free Account</span>
+                {!loading && <span className="auth2-btn-arrow" aria-hidden="true">→</span>}
+              </button>
+            </form>
+
+            <div className="auth2-switch auth2-switch--bottom">
+              Already have an account?{' '}
+              <button type="button" onClick={() => switchMode('login')}>Sign In</button>
+            </div>
+          </div>
+        )}
+
+        {/* ── VIEW: FORGOT PASSWORD ──────────────────────────────────── */}
+        {mode === 'forgot-password' && (
+          <div className="auth2-container animate-fade-in">
+            <div className="auth2-icon-header">
+              <div className="auth2-icon-badge auth2-icon-badge--green" aria-hidden="true">
+                <Mail size={28} />
+              </div>
+              <h1 className="auth2-title">Forgot Password</h1>
+              <p className="auth2-subtitle">
+                Enter your email and we'll send password recovery instructions.
+              </p>
+            </div>
+
+            {errorBanner}
+            {successBanner}
+
+            <form className="auth2-form" onSubmit={handleForgotPassword} noValidate>
+              <StyledInput
+                label="Account Email Address"
+                id="forgot-email"
+                type="email"
+                placeholder="Enter your registered email"
+                leftIcon={<Mail size={16} />}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoFocus
+                autoComplete="email"
+                inputMode="email"
+                helperText="We will send a secure password reset link to this address."
+              />
+
+              <button
+                type="submit"
+                id="forgot-submit-btn"
+                className="auth2-submit-btn"
+                disabled={loading}
+              >
+                {loading && <span className="auth2-spinner" aria-hidden="true" />}
+                <span>Send Reset Link</span>
+              </button>
+
+              <button
+                type="button"
+                className="auth2-ghost-btn"
+                onClick={() => switchMode('login')}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>Back to Sign In</span>
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ── VIEW: RESET PASSWORD ───────────────────────────────────── */}
+        {mode === 'reset-password' && (
+          <div className="auth2-container animate-fade-in">
+            <div className="auth2-icon-header">
+              <div className="auth2-icon-badge auth2-icon-badge--green" aria-hidden="true">
+                <Lock size={28} />
+              </div>
+              <h1 className="auth2-title">Set New Password</h1>
+              <p className="auth2-subtitle">
+                {tokenVerifiedEmail
+                  ? `Create a secure new password for ${tokenVerifiedEmail}`
+                  : 'Choose a strong, new password for your account.'}
+              </p>
+            </div>
+
+            {errorBanner}
+            {successBanner}
+
+            {tokenVerifying ? (
+              <div className="auth2-verifying">
+                <span className="auth2-spinner auth2-spinner--lg" aria-hidden="true" />
+                <span>Verifying reset link…</span>
+              </div>
+            ) : successMessage ? (
+              <div className="auth2-form" style={{ gap: '16px', display: 'flex', flexDirection: 'column' }}>
+                <p className="auth2-subtitle" style={{ margin: 0 }}>
+                  Your password has been updated. Please sign in with your new credentials.
+                </p>
+                <button
+                  type="button"
+                  className="auth2-submit-btn"
+                  onClick={() => switchMode('login')}
+                >
+                  Proceed to Sign In
+                </button>
+              </div>
+            ) : (
+              <form className="auth2-form" onSubmit={handleResetPassword} noValidate>
+                <StyledInput
+                  label="New Password"
+                  id="reset-new-password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Create a strong password"
+                  leftIcon={<Lock size={16} />}
+                  rightSlot={<EyeToggle show={showPassword} onToggle={() => setShowPassword(v => !v)} />}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
                   autoFocus
-                  helperText="Must contain at least 6 characters."
+                  helperText="8+ characters, 1 letter, 1 number"
                 />
 
-                <Input
+                <StyledInput
                   label="Confirm New Password"
+                  id="reset-confirm-password"
                   type={showConfirmPassword ? 'text' : 'password'}
                   placeholder="Re-enter your new password"
                   leftIcon={<Lock size={16} />}
-                  rightIcon={
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--text-dim)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        padding: '4px',
-                      }}
-                    >
-                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  }
+                  rightSlot={<EyeToggle show={showConfirmPassword} onToggle={() => setShowConfirmPassword(v => !v)} label="confirm password" />}
                   value={resetConfirmPassword}
                   onChange={(e) => setResetConfirmPassword(e.target.value)}
                   required
                 />
 
-                <Button
+                <button
                   type="submit"
-                  variant="primary"
-                  size="lg"
-                  loading={loading}
+                  id="reset-submit-btn"
+                  className="auth2-submit-btn"
                   disabled={loading}
-                  style={{ width: '100%', marginTop: '6px', height: '46px', backgroundColor: 'var(--income-color)', color: '#ffffff' }}
                 >
-                  Update Password
-                </Button>
+                  {loading && <span className="auth2-spinner" aria-hidden="true" />}
+                  <span>Update Password</span>
+                </button>
 
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  size="md"
+                  className="auth2-ghost-btn"
                   onClick={() => switchMode('login')}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '4px' }}
                 >
-                  <ArrowLeft size={16} />
+                  <ArrowLeft size={16} aria-hidden="true" />
                   <span>Back to Sign In</span>
-                </Button>
+                </button>
               </form>
-            )}
-          </div>
-        )}
-
-        {/* Mode Toggle Footer (Only for Login & Register) */}
-        {(mode === 'login' || mode === 'register') && (
-          <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)' }}>
-            {mode === 'login' ? (
-              <>
-                Don't have an account?{' '}
-                <button
-                  type="button"
-                  onClick={() => switchMode('register')}
-                  style={{
-                    color: 'var(--income-color)',
-                    fontWeight: 600,
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 0,
-                  }}
-                >
-                  Sign up
-                </button>
-              </>
-            ) : (
-              <>
-                Already have an account?{' '}
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  style={{
-                    color: 'var(--income-color)',
-                    fontWeight: 600,
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 0,
-                  }}
-                >
-                  Sign in
-                </button>
-              </>
             )}
           </div>
         )}
       </div>
 
-      {/* Legal Modal */}
       {legalModal && (
         <LegalModal
           isOpen={true}

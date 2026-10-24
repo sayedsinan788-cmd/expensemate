@@ -29,14 +29,32 @@ describe('Auth & Signup Experience Tests', () => {
     ).rejects.toThrow('Name, email, and password are required');
   });
 
-  it('rejects registration with short password (< 6 chars)', async () => {
+  it('rejects registration with a password shorter than 8 characters', async () => {
     await expect(
       authService.register({
         name: 'Test User',
         email: 'shortpass@example.com',
-        password: '123',
+        password: '1234567',
       })
-    ).rejects.toThrow('Password must be at least 6 characters');
+    ).rejects.toThrow('Password must be at least 8 characters');
+  });
+
+  it('rejects registration with a password missing a letter or number', async () => {
+    await expect(
+      authService.register({
+        name: 'Test User',
+        email: 'lettersonly@example.com',
+        password: 'passwordonly',
+      })
+    ).rejects.toThrow('at least one letter and one number');
+
+    await expect(
+      authService.register({
+        name: 'Test User',
+        email: 'numbersonly@example.com',
+        password: '12345678',
+      })
+    ).rejects.toThrow('at least one letter and one number');
   });
 
   it('successfully creates an account and assigns user role (not admin)', async () => {
@@ -95,6 +113,38 @@ describe('Auth & Signup Experience Tests', () => {
     expect(result.user.role).toBe('admin');
     expect(result.user.email).toBe('admin@expensemate.com');
     expect(result.token).toBeDefined();
+  });
+
+  it('only returns a session for the selected account type', async () => {
+    const adminLogin = await authService.login({
+      email: 'admin@expensemate.com',
+      password: 'Admin@123',
+      role: 'admin',
+    });
+    expect(adminLogin.user.role).toBe('admin');
+
+    const userLogin = await authService.login({
+      email: 'demo@expensemate.com',
+      password: 'Demo@123',
+      role: 'user',
+    });
+    expect(userLogin.user.role).toBe('user');
+
+    await expect(
+      authService.login({
+        email: 'demo@expensemate.com',
+        password: 'Demo@123',
+        role: 'admin',
+      })
+    ).rejects.toThrow('does not have administrator access');
+
+    await expect(
+      authService.login({
+        email: 'admin@expensemate.com',
+        password: 'Admin@123',
+        role: 'user',
+      })
+    ).rejects.toThrow('Select Admin to sign in');
   });
 
   it('rejects login with invalid credentials', async () => {

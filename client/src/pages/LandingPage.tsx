@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
-import { Button } from '../components/common/Button';
-import { Logo } from '../components/common/Logo';
 import { LegalModal } from '../components/common/LegalModal';
 import {
-  TrendingUp,
-  PieChart,
-  Bot,
   ArrowRight,
-  Sparkles,
+  BarChart3,
+  CreditCard,
   Lock,
+  Menu,
+  PieChart,
   Shield,
-  Smartphone,
+  Sparkles,
+  Target,
+  TrendingUp,
+  X,
 } from 'lucide-react';
 
 export interface LandingPageProps {
@@ -23,304 +24,262 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onLogin,
 }) => {
   const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        backgroundColor: 'var(--bg-app)',
-        display: 'flex',
-        flexDirection: 'column',
-        overflowX: 'hidden',
-        width: '100%',
-      }}
-    >
-      {/* Top Navbar */}
-      <header
-        style={{
-          height: '70px',
-          borderBottom: '1px solid var(--border-subtle)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 20px',
-          maxWidth: '1240px',
-          margin: '0 auto',
-          width: '100%',
-          boxSizing: 'border-box',
-        }}
-      >
-        <Logo size="md" showTagline={false} />
+    <div className="lp-root">
+      {/* ── Navigation ── */}
+      <header className="lp-nav">
+        <div className="lp-nav-inner">
+          {/* Logo lockup */}
+          <div className="lp-logo" onClick={onGetStarted} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGetStarted()}>
+            <div className="lp-logo-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 40 40" fill="none">
+                <rect width="40" height="40" rx="10" fill="#10b981" />
+                <rect x="7" y="14" width="6" height="3" rx="1.5" fill="white" />
+                <rect x="7" y="20" width="6" height="3" rx="1.5" fill="white" />
+                <rect x="7" y="26" width="6" height="3" rx="1.5" fill="white" />
+                <rect x="17" y="10" width="16" height="3" rx="1.5" fill="white" opacity="0.7" />
+                <rect x="17" y="17" width="12" height="3" rx="1.5" fill="white" />
+                <rect x="17" y="24" width="14" height="3" rx="1.5" fill="white" opacity="0.7" />
+              </svg>
+            </div>
+            <div className="lp-logo-text">
+              <span className="lp-brand-name">Expense<span className="lp-brand-accent">Mate</span></span>
+              <span className="lp-brand-tagline">TRACK · PLAN · SAVE · GROW</span>
+            </div>
+          </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onLogin}
-            style={{ fontWeight: 600, color: 'var(--text-main)', padding: '8px 14px' }}
+          {/* Desktop nav actions */}
+          <div className="lp-nav-actions">
+            <button type="button" className="lp-nav-link" onClick={onLogin}>
+              Sign In
+            </button>
+            <button type="button" className="lp-btn-primary lp-btn-sm" onClick={onGetStarted}>
+              Get Started
+            </button>
+          </div>
+
+          {/* Mobile hamburger */}
+          <button
+            type="button"
+            className="lp-hamburger"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(v => !v)}
           >
-            Sign In
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onGetStarted}
-            style={{ fontWeight: 600, padding: '8px 16px' }}
-          >
-            Start Free Today
-          </Button>
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
         </div>
+
+        {/* Mobile menu */}
+        {menuOpen && (
+          <div className="lp-mobile-menu">
+            <button type="button" onClick={() => { onLogin(); setMenuOpen(false); }}>Sign In</button>
+            <button type="button" className="lp-btn-primary" onClick={() => { onGetStarted(); setMenuOpen(false); }}>Get Started</button>
+          </div>
+        )}
       </header>
 
-      {/* Hero Section */}
-      <main
-        style={{
-          flex: 1,
-          maxWidth: '1100px',
-          margin: '0 auto',
-          padding: '40px 16px 48px 16px',
-          width: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          textAlign: 'center',
-          boxSizing: 'border-box',
-        }}
-      >
-        {/* Pill Badge */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '6px 14px',
-            borderRadius: 'var(--radius-full)',
-            backgroundColor: 'rgba(16, 185, 129, 0.12)',
-            border: '1px solid rgba(16, 185, 129, 0.25)',
-            color: 'var(--income-color)',
-            fontSize: '12.5px',
-            fontWeight: 600,
-            marginBottom: '18px',
-            letterSpacing: '0.01em',
-          }}
-        >
-          <Sparkles size={14} />
-          <span>Smart Personal Finance & AI Budgeting</span>
-        </div>
-
-        {/* Main Headline */}
-        <h1
-          style={{
-            fontSize: 'clamp(28px, 5.5vw, 54px)',
-            fontWeight: 800,
-            lineHeight: 1.16,
-            maxWidth: '840px',
-            marginBottom: '16px',
-            letterSpacing: '-0.03em',
-            color: 'var(--text-main)',
-          }}
-        >
-          Master your money with clarity, confidence, and intelligent insights.
-        </h1>
-
-        <p
-          style={{
-            fontSize: 'clamp(15px, 2vw, 17.5px)',
-            color: 'var(--text-muted)',
-            maxWidth: '640px',
-            lineHeight: 1.6,
-            marginBottom: '28px',
-          }}
-        >
-          Record income and expenses effortlessly, organize spending by category, set achievable monthly budgets, and get guidance with our private, isolated AI Financial Assistant.
-        </p>
-
-        {/* Primary Call to Actions */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '12px',
-            justifyContent: 'center',
-            alignItems: 'center',
-            marginBottom: '28px',
-            width: '100%',
-            maxWidth: '440px',
-          }}
-        >
-          <Button
-            variant="primary"
-            size="lg"
-            icon={<ArrowRight size={18} />}
-            onClick={onGetStarted}
-            style={{ flex: '1 1 180px', minHeight: '48px', fontWeight: 700 }}
-          >
-            Start Free Today
-          </Button>
-          <Button
-            variant="secondary"
-            size="lg"
-            onClick={onLogin}
-            style={{ flex: '1 1 140px', minHeight: '48px' }}
-          >
-            Sign In
-          </Button>
-        </div>
-
-
-        {/* Feature Grid */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '18px',
-            width: '100%',
-            textAlign: 'left',
-            boxSizing: 'border-box',
-          }}
-        >
-          <div className="glass-panel" style={{ padding: '24px' }}>
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                color: 'var(--income-color)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '14px',
-              }}
-            >
-              <TrendingUp size={20} />
-            </div>
-            <h3 style={{ fontSize: '16.5px', fontWeight: 700, marginBottom: '6px' }}>
-              Dynamic Cashflow Analytics
-            </h3>
-            <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-              Track income, expenses, and net savings across customizable categories with interactive monthly trend visualizations.
-            </p>
+      {/* ── Hero ── */}
+      <main className="lp-main">
+        <section className="lp-hero" aria-labelledby="lp-hero-title">
+          {/* Badge */}
+          <div className="lp-badge">
+            <Sparkles size={13} aria-hidden="true" />
+            <span>Smart Personal Finance &amp; AI Budgeting</span>
           </div>
 
-          <div className="glass-panel" style={{ padding: '24px' }}>
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'rgba(99, 102, 241, 0.15)',
-                color: 'var(--ai-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '14px',
-              }}
-            >
-              <Bot size={20} />
+          {/* Headline */}
+          <h1 id="lp-hero-title" className="lp-headline">
+            Master your money with clarity,{' '}
+            <span className="lp-headline-accent">confidence,</span>
+            {' '}and intelligent insights.
+          </h1>
+
+          {/* Sub-description */}
+          <p className="lp-description">
+            Record income and expenses effortlessly, organize spending by categories,
+            set achievable budgets, and get general financial guidance with our isolated
+            AI Assistant.
+          </p>
+
+          {/* Feature icons */}
+          <div className="lp-features" role="list">
+            <div className="lp-feature" role="listitem">
+              <div className="lp-feature-icon lp-feature-icon--green" aria-hidden="true">
+                <CreditCard size={22} />
+              </div>
+              <span className="lp-feature-label">Track</span>
+              <span className="lp-feature-sub">Income &amp; Expenses</span>
             </div>
-            <h3 style={{ fontSize: '16.5px', fontWeight: 700, marginBottom: '6px' }}>
-              Isolated AI Assistant
-            </h3>
-            <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-              Receive general financial principles (e.g. 50/30/20 budgeting) in an isolated sandbox that never accesses your personal transactions.
-            </p>
+            <div className="lp-feature" role="listitem">
+              <div className="lp-feature-icon lp-feature-icon--blue" aria-hidden="true">
+                <PieChart size={22} />
+              </div>
+              <span className="lp-feature-label">Plan</span>
+              <span className="lp-feature-sub">Set Budgets</span>
+            </div>
+            <div className="lp-feature" role="listitem">
+              <div className="lp-feature-icon lp-feature-icon--orange" aria-hidden="true">
+                <Target size={22} />
+              </div>
+              <span className="lp-feature-label">Save</span>
+              <span className="lp-feature-sub">Achieve Goals</span>
+            </div>
+            <div className="lp-feature" role="listitem">
+              <div className="lp-feature-icon lp-feature-icon--purple" aria-hidden="true">
+                <BarChart3 size={22} />
+              </div>
+              <span className="lp-feature-label">Grow</span>
+              <span className="lp-feature-sub">Better Decisions</span>
+            </div>
           </div>
 
-          <div className="glass-panel" style={{ padding: '24px' }}>
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'rgba(6, 182, 212, 0.15)',
-                color: '#06b6d4',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '14px',
-              }}
-            >
+          {/* Phone Mockup / Dashboard Preview */}
+          <div className="lp-phone-wrap" aria-label="Finance dashboard preview" role="img">
+            {/* Floating feature icons behind phone */}
+            <div className="lp-float-icon lp-float-icon--tl" aria-hidden="true">
+              <CreditCard size={20} />
+            </div>
+            <div className="lp-float-icon lp-float-icon--bl" aria-hidden="true">
               <PieChart size={20} />
             </div>
-            <h3 style={{ fontSize: '16.5px', fontWeight: 700, marginBottom: '6px' }}>
-              Budgets & Goal Milestones
-            </h3>
-            <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-              Set category spending limits with automatic threshold alerts and track targets for emergency funds, tech gear, or travel.
-            </p>
-          </div>
-        </div>
+            <div className="lp-float-icon lp-float-icon--tr" aria-hidden="true">
+              <Target size={20} />
+            </div>
+            <div className="lp-float-icon lp-float-icon--br" aria-hidden="true">
+              <BarChart3 size={20} />
+            </div>
 
-        {/* Security & Privacy Banner */}
-        <div
-          style={{
-            marginTop: '32px',
-            padding: '14px 20px',
-            borderRadius: 'var(--radius-md)',
-            backgroundColor: 'rgba(255, 255, 255, 0.03)',
-            border: '1px solid var(--border-subtle)',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '20px',
-            width: '100%',
-            boxSizing: 'border-box',
-            fontSize: '12.5px',
-            color: 'var(--text-dim)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Lock size={14} style={{ color: 'var(--income-color)' }} />
-            <span>Encrypted Passwords & JWT Sessions</span>
+            {/* Phone frame */}
+            <div className="lp-phone">
+              <div className="lp-phone-notch" aria-hidden="true" />
+              <div className="lp-phone-screen">
+                {/* App header bar */}
+                <div className="lp-app-bar">
+                  <div className="lp-app-logo-mini" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 40 40" fill="none">
+                      <rect width="40" height="40" rx="8" fill="#10b981" />
+                      <rect x="7" y="14" width="5" height="3" rx="1" fill="white" />
+                      <rect x="7" y="20" width="5" height="3" rx="1" fill="white" />
+                      <rect x="15" y="11" width="13" height="3" rx="1" fill="white" opacity="0.7" />
+                      <rect x="15" y="18" width="10" height="3" rx="1" fill="white" />
+                    </svg>
+                    <span>ExpenseMate</span>
+                  </div>
+                </div>
+
+                {/* Balance section */}
+                <div className="lp-balance-section">
+                  <div className="lp-balance-row">
+                    <span className="lp-balance-label">Total Balance</span>
+                    <span className="lp-balance-period">This Month ↓</span>
+                  </div>
+                  <div className="lp-balance-row lp-balance-row--main">
+                    <span className="lp-balance-amount">₹ 24,820</span>
+                    <span className="lp-balance-trend">↑ 12.5%</span>
+                  </div>
+                  {/* Sparkline */}
+                  <svg className="lp-sparkline" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+                    <polyline
+                      points="0,24 15,20 30,22 45,15 60,12 75,8 90,5 100,3"
+                      fill="none"
+                      stroke="#10b981"
+                      strokeWidth="2"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+
+                {/* Income / Expenses cards */}
+                <div className="lp-stat-row">
+                  <div className="lp-stat-card">
+                    <div className="lp-stat-badge lp-stat-badge--income" aria-hidden="true">↑</div>
+                    <div>
+                      <span className="lp-stat-name">Income</span>
+                      <span className="lp-stat-value">₹ 45,000</span>
+                    </div>
+                  </div>
+                  <div className="lp-stat-card">
+                    <div className="lp-stat-badge lp-stat-badge--expense" aria-hidden="true">↓</div>
+                    <div>
+                      <span className="lp-stat-name">Expenses</span>
+                      <span className="lp-stat-value">₹ 18,230</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Spending overview */}
+                <div className="lp-spending">
+                  <span className="lp-spending-title">Spending Overview</span>
+                  <div className="lp-spending-content">
+                    {/* Donut chart */}
+                    <div className="lp-donut" aria-hidden="true">
+                      <svg viewBox="0 0 36 36" className="lp-donut-svg">
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="#f97316" strokeWidth="4" strokeDasharray="31 57" strokeDashoffset="0" />
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="#3b82f6" strokeWidth="4" strokeDasharray="18 70" strokeDashoffset="-31" />
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="#a855f7" strokeWidth="4" strokeDasharray="14 74" strokeDashoffset="-49" />
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" strokeWidth="4" strokeDasharray="14 74" strokeDashoffset="-63" />
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="#6b7280" strokeWidth="4" strokeDasharray="11 77" strokeDashoffset="-77" />
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="#1e293b" strokeWidth="0.5" />
+                      </svg>
+                    </div>
+                    {/* Legend */}
+                    <div className="lp-legend" aria-label="Spending categories">
+                      <div className="lp-legend-item"><span className="lp-legend-dot" style={{background:'#f97316'}} />Food <span>35%</span></div>
+                      <div className="lp-legend-item"><span className="lp-legend-dot" style={{background:'#3b82f6'}} />Transport <span>20%</span></div>
+                      <div className="lp-legend-item"><span className="lp-legend-dot" style={{background:'#a855f7'}} />Shopping <span>15%</span></div>
+                      <div className="lp-legend-item"><span className="lp-legend-dot" style={{background:'#10b981'}} />Bills <span>15%</span></div>
+                      <div className="lp-legend-item"><span className="lp-legend-dot" style={{background:'#6b7280'}} />Others <span>15%</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Green wave decoration */}
+            <div className="lp-wave" aria-hidden="true" />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Smartphone size={14} style={{ color: 'var(--income-color)' }} />
-            <span>On-Device SMS Detection Parsing</span>
+
+          {/* CTA Buttons */}
+          <div className="lp-cta">
+            <button
+              type="button"
+              id="lp-get-started-btn"
+              className="lp-btn-primary lp-btn-lg"
+              onClick={onGetStarted}
+            >
+              <ArrowRight size={18} aria-hidden="true" />
+              Get Started
+            </button>
+            <button
+              type="button"
+              id="lp-sign-in-btn"
+              className="lp-btn-secondary lp-btn-lg"
+              onClick={onLogin}
+            >
+              Sign In
+            </button>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Shield size={14} style={{ color: 'var(--income-color)' }} />
-            <span>No Bank Credentials Required</span>
-          </div>
-        </div>
+        </section>
       </main>
 
-      {/* Footer */}
-      <footer
-        style={{
-          borderTop: '1px solid var(--border-subtle)',
-          padding: '20px 24px',
-          textAlign: 'center',
-          color: 'var(--text-dim)',
-          fontSize: '12.5px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '10px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <button
-            type="button"
-            onClick={() => setLegalModal('terms')}
-            style={{ color: 'var(--text-muted)', textDecoration: 'underline', cursor: 'pointer', fontSize: '12.5px' }}
-          >
-            Terms of Service
-          </button>
-          <span>•</span>
-          <button
-            type="button"
-            onClick={() => setLegalModal('privacy')}
-            style={{ color: 'var(--text-muted)', textDecoration: 'underline', cursor: 'pointer', fontSize: '12.5px' }}
-          >
-            Privacy & Security Policy
-          </button>
+      {/* ── Footer ── */}
+      <footer className="lp-footer">
+        <div className="lp-footer-links">
+          <button type="button" onClick={() => setLegalModal('terms')}>Terms of Service</button>
+          <button type="button" onClick={() => setLegalModal('privacy')}>Privacy &amp; Security Policy</button>
         </div>
-        <div>ExpenseMate — Personal Finance Management System. Take control of your money with confidence.</div>
+        <div className="lp-footer-copy">
+          <Lock size={11} aria-hidden="true" />
+          <span>ExpenseMate — Personal Finance Management System</span>
+          <Shield size={11} aria-hidden="true" />
+          <span>Encrypted &amp; Secure</span>
+        </div>
       </footer>
 
-      {/* Terms & Privacy Modal */}
       {legalModal && (
         <LegalModal
           isOpen={true}
