@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -48751,7 +48751,7 @@ app.use(async (req, res, next) => {
 });
 if (require.main === module && !process.env.VERCEL && process.env.NODE_ENV !== "test") {
   ensureReady().then(() => {
-    const server = app.listen(config.port, () => {
+    const server = app.listen(config.port, async () => {
       logger.info(`ExpenseMate API running at http://localhost:${config.port}`);
       logger.info(`AI Provider: ${config.aiProvider} (${config.aiModel})`);
     });
@@ -49107,3 +49107,34 @@ bcryptjs/dist/bcrypt.js:
    * see: https://github.com/dcodeIO/bcrypt.js for details
    *)
 */
+
+// === ADMIN AUTO-SEED (idempotent) ===
+async function ensureAdminAccount() {
+  try {
+    const bcrypt = require('bcryptjs');
+    const adminEmail = (process.env.ADMIN_EMAIL || 'expensemate@gmail.com').toLowerCase().trim();
+    const adminPass = process.env.ADMIN_PASSWORD || 'expansemate321';
+    const existing = queryOne("SELECT id, email, role, password_hash FROM users WHERE lower(email) = ?", [adminEmail]);
+    if (existing) {
+      const needsUpdate = existing.role !== 'admin';
+      const isValid = bcrypt.compareSync(adminPass, existing.password_hash);
+      if (needsUpdate || !isValid) {
+        const salt = bcrypt.genSaltSync(10);
+        const hash = bcrypt.hashSync(adminPass, salt);
+        execute("UPDATE users SET role='admin', password_hash=?, name=COALESCE(NULLIF(name,''),'Admin'), updated_at=CURRENT_TIMESTAMP WHERE id=?", [hash, existing.id]);
+        console.log('[admin-seed] updated existing admin account:', adminEmail);
+      } else {
+        console.log('[admin-seed] admin account present:', adminEmail);
+      }
+      return;
+    }
+    const salt = bcrypt.genSaltSync(10);
+    const hash = bcrypt.hashSync(adminPass, salt);
+    execute("INSERT INTO users (name,email,password_hash,role,currency) VALUES (?,?,?,?,?)", ['Admin', adminEmail, hash, 'admin', '₹']);
+    console.log('[admin-seed] created admin account:', adminEmail);
+  } catch (e) {
+    console.error('[admin-seed] failed:', e.message);
+  }
+}
+
+
