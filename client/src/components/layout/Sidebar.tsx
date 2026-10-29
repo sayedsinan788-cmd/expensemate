@@ -13,7 +13,10 @@ import {
   LogOut,
   Sun,
   Moon,
-  Wallet,
+  Users,
+  Tags,
+  Sparkles,
+  Activity,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -23,17 +26,34 @@ export interface SidebarProps {
   currentPage: string;
   onNavigate: (page: string) => void;
   onOpenAddModal: () => void;
+  adminTab?: string;
+  onAdminTabChange?: (tab: string) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentPage,
   onNavigate,
-  onOpenAddModal,
+  adminTab = 'overview',
+  onAdminTabChange,
 }) => {
   const { user, isAdmin, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
-  const mainNavItems = [
+  const isAdminView = currentPage === 'admin';
+
+  // Admin Portal primary navigation: simplified and focused on administrative functions
+  const adminNavItems = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'users', label: 'User Management', icon: Users },
+    { id: 'categories', label: 'Categories', icon: Tags },
+    { id: 'ai', label: 'AI Configuration', icon: Sparkles },
+    { id: 'system', label: 'System Health', icon: Activity },
+    { id: 'audit', label: 'Security & Audit Logs', icon: ShieldCheck },
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ];
+
+  // User App primary navigation: personal financial tracking
+  const userNavItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight },
     { id: 'detected-expenses', label: 'Detected Expenses', icon: ScanLine },
@@ -43,11 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'ai-assistant', label: 'AI Assistant', icon: Bot, isAi: true },
   ];
 
-  if (isAdmin) {
-    mainNavItems.push({ id: 'admin', label: 'Admin Portal', icon: ShieldCheck, isAi: false });
-  }
-
-  const secondaryNavItems = [
+  const userSecondaryNavItems = [
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
@@ -71,121 +87,298 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Brand Header */}
       <div
         style={{
-          padding: '0 8px 20px 8px',
+          padding: '0 8px 18px 8px',
           borderBottom: '1px solid var(--border-subtle)',
-          marginBottom: '20px',
+          marginBottom: '16px',
         }}
       >
-        <Logo
-          size="md"
-          showTagline={true}
-          taglineText="Track • Plan • Save"
-          onClick={() => onNavigate('dashboard')}
-        />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Logo
+            size="md"
+            showTagline={!isAdminView}
+            taglineText="Track • Plan • Save"
+            onClick={() => onNavigate(isAdminView ? 'admin' : 'dashboard')}
+          />
+          {isAdminView && (
+            <span
+              style={{
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                padding: '3px 8px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                color: 'var(--income-color)',
+                border: '1px solid rgba(16, 185, 129, 0.3)',
+              }}
+            >
+              Admin
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* Main Navigation */}
+      {/* Navigation */}
       <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', overflowY: 'auto' }}>
-        <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', padding: '0 10px 8px 10px' }}>
-          Menu
+        <div
+          style={{
+            fontSize: '11px',
+            fontWeight: 600,
+            color: 'var(--text-dim)',
+            textTransform: 'uppercase',
+            padding: '0 10px 8px 10px',
+            letterSpacing: '0.05em',
+          }}
+        >
+          {isAdminView ? 'Admin Controls' : 'Menu'}
         </div>
 
-        {mainNavItems.map((item) => {
-          const isActive = currentPage === item.id;
-          const Icon = item.icon;
+        {isAdminView ? (
+          // Admin Mode: strictly the allowed admin navigation items
+          adminNavItems.map((item) => {
+            const isActive = adminTab === item.id;
+            const Icon = item.icon;
 
-          return (
-            <button
-              key={item.id}
-              onClick={() => onNavigate(item.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '14px',
-                fontWeight: isActive ? 600 : 500,
-                color: isActive
-                  ? '#ffffff'
-                  : item.isAi
-                  ? 'var(--ai-primary)'
-                  : 'var(--text-muted)',
-                backgroundColor: isActive
-                  ? item.isAi
-                    ? 'var(--ai-primary)'
-                    : 'var(--primary-600)'
-                  : 'transparent',
-                transition: 'all var(--transition-fast)',
-                textAlign: 'left',
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive) e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (onAdminTabChange) {
+                    onAdminTabChange(item.id);
+                  } else {
+                    onNavigate(`admin:${item.id}`);
+                  }
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  fontSize: '14px',
+                  fontWeight: isActive ? 600 : 500,
+                  color: isActive ? '#ffffff' : 'var(--text-muted)',
+                  backgroundColor: isActive ? 'var(--primary-600)' : 'transparent',
+                  transition: 'all var(--transition-fast)',
+                  textAlign: 'left',
+                  border: 'none',
+                  cursor: 'pointer',
+                  width: '100%',
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
                 <Icon size={18} />
                 <span>{item.label}</span>
-              </div>
-              {item.isAi && !isActive && (
-                <span
+              </button>
+            );
+          })
+        ) : (
+          // User Mode: regular personal finance items
+          <>
+            {userNavItems.map((item) => {
+              const isActive = currentPage === item.id;
+              const Icon = item.icon;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onNavigate(item.id)}
                   style={{
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    padding: '2px 6px',
-                    borderRadius: 'var(--radius-full)',
-                    backgroundColor: 'var(--ai-bg)',
-                    color: 'var(--ai-primary)',
-                    border: '1px solid var(--ai-border)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    fontSize: '14px',
+                    fontWeight: isActive ? 600 : 500,
+                    color: isActive
+                      ? '#ffffff'
+                      : item.isAi
+                      ? 'var(--ai-primary)'
+                      : 'var(--text-muted)',
+                    backgroundColor: isActive
+                      ? item.isAi
+                        ? 'var(--ai-primary)'
+                        : 'var(--primary-600)'
+                      : 'transparent',
+                    transition: 'all var(--transition-fast)',
+                    textAlign: 'left',
+                    border: 'none',
+                    cursor: 'pointer',
+                    width: '100%',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isActive) e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
                   }}
                 >
-                  AI
-                </span>
-              )}
-            </button>
-          );
-        })}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <Icon size={18} />
+                    <span>{item.label}</span>
+                  </div>
+                  {item.isAi && !isActive && (
+                    <span
+                      style={{
+                        fontSize: '10px',
+                        fontWeight: 700,
+                        padding: '2px 6px',
+                        borderRadius: 'var(--radius-full)',
+                        backgroundColor: 'var(--ai-bg)',
+                        color: 'var(--ai-primary)',
+                        border: '1px solid var(--ai-border)',
+                      }}
+                    >
+                      AI
+                    </span>
+                  )}
+                </button>
+              );
+            })}
 
-        <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', padding: '18px 10px 8px 10px' }}>
-          Preferences
-        </div>
-
-        {secondaryNavItems.map((item) => {
-          const isActive = currentPage === item.id;
-          const Icon = item.icon;
-
-          return (
-            <button
-              key={item.id}
-              onClick={() => onNavigate(item.id)}
+            <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '14px',
-                fontWeight: isActive ? 600 : 500,
-                color: isActive ? '#ffffff' : 'var(--text-muted)',
-                backgroundColor: isActive ? 'var(--primary-600)' : 'transparent',
-                transition: 'all var(--transition-fast)',
-                textAlign: 'left',
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive) e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
+                fontSize: '11px',
+                fontWeight: 600,
+                color: 'var(--text-dim)',
+                textTransform: 'uppercase',
+                padding: '18px 10px 8px 10px',
+                letterSpacing: '0.05em',
               }}
             >
-              <Icon size={18} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+              Preferences
+            </div>
+
+            {userSecondaryNavItems.map((item) => {
+              const isActive = currentPage === item.id;
+              const Icon = item.icon;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onNavigate(item.id)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    fontSize: '14px',
+                    fontWeight: isActive ? 600 : 500,
+                    color: isActive ? '#ffffff' : 'var(--text-muted)',
+                    backgroundColor: isActive ? 'var(--primary-600)' : 'transparent',
+                    transition: 'all var(--transition-fast)',
+                    textAlign: 'left',
+                    border: 'none',
+                    cursor: 'pointer',
+                    width: '100%',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isActive) e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isActive) e.currentTarget.style.backgroundColor = 'transparent';
+                  }}
+                >
+                  <Icon size={18} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </>
+        )}
+
+        {/* Portal Switcher for Administrators */}
+        {isAdmin && (
+          <>
+            <div
+              style={{
+                fontSize: '11px',
+                fontWeight: 600,
+                color: 'var(--text-dim)',
+                textTransform: 'uppercase',
+                padding: '18px 10px 8px 10px',
+                letterSpacing: '0.05em',
+              }}
+            >
+              Portals
+            </div>
+
+            {isAdminView ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('dashboard')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  color: 'var(--text-muted)',
+                  backgroundColor: 'transparent',
+                  transition: 'all var(--transition-fast)',
+                  textAlign: 'left',
+                  border: '1px dashed var(--border-subtle)',
+                  cursor: 'pointer',
+                  width: '100%',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
+                  e.currentTarget.style.color = 'var(--text-main)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                }}
+              >
+                <ArrowLeftRight size={18} />
+                <span>User Portal</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigate('admin')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  color: 'var(--income-color)',
+                  backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                  border: '1px solid rgba(16, 185, 129, 0.25)',
+                  transition: 'all var(--transition-fast)',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  width: '100%',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(16, 185, 129, 0.16)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(16, 185, 129, 0.08)';
+                }}
+              >
+                <ShieldCheck size={18} />
+                <span>Admin Portal</span>
+              </button>
+            )}
+          </>
+        )}
       </nav>
 
       {/* Footer Controls: Theme Toggle & User Info */}
@@ -199,6 +392,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }}
       >
         <button
+          type="button"
           onClick={toggleTheme}
           style={{
             display: 'flex',
@@ -210,6 +404,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             color: 'var(--text-muted)',
             backgroundColor: 'var(--bg-card)',
             border: '1px solid var(--border-subtle)',
+            cursor: 'pointer',
+            width: '100%',
           }}
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -234,9 +430,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               alignItems: 'center',
               gap: '10px',
               overflow: 'hidden',
-              cursor: 'pointer',
+              cursor: isAdminView ? 'default' : 'pointer',
             }}
-            onClick={() => onNavigate('profile')}
+            onClick={() => {
+              if (!isAdminView) onNavigate('profile');
+            }}
           >
             <div
               style={{
@@ -277,12 +475,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   overflow: 'hidden',
                 }}
               >
-                {user?.email}
+                {isAdminView ? 'Administrator' : user?.email}
               </div>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={logout}
             style={{
               color: 'var(--text-dim)',
@@ -291,8 +490,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
             }}
             title="Log Out"
+            aria-label="Log out"
           >
             <LogOut size={16} />
           </button>

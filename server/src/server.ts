@@ -1,6 +1,5 @@
 import { createApp } from './app';
 import { config } from './config';
-import { initDatabase } from './config/database';
 import { runSeeds } from './database/seed';
 import { logger } from './utils/logger';
 
@@ -11,11 +10,17 @@ export async function ensureReady() {
   if (isReady) return;
   if (!readyPromise) {
     readyPromise = (async () => {
+      // runSeeds() initializes the database and applies migrations itself, so
+      // initialization runs exactly once per serverless instance.
       logger.info('Initializing ExpenseMate database...');
-      await initDatabase();
       await runSeeds();
       isReady = true;
-    })();
+      logger.info('ExpenseMate database ready.');
+    })().catch((err) => {
+      // Allow a later request to retry after a transient initialization error.
+      readyPromise = null;
+      throw err;
+    });
   }
   return readyPromise;
 }

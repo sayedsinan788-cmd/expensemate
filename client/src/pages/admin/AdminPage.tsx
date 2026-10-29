@@ -1,5 +1,31 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  CheckCircle2,
+  Database,
+  LayoutDashboard,
+  Lock,
+  Moon,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Server,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Tags,
+  Trash2,
+  Users,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { api } from '../../services/api';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
@@ -8,45 +34,37 @@ import { Badge } from '../../components/common/Badge';
 import { Modal } from '../../components/common/Modal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { CategoryIcon } from '../../components/common/CategoryIcon';
-import {
-  ShieldCheck,
-  Users,
-  Tag,
-  Receipt,
-  Clock,
-  Plus,
-  Trash2,
-  Activity,
-  Database,
-  Cpu,
-  Brain,
-  FileText,
-  MessageSquare,
-  Search,
-  RefreshCw,
-  Download,
-  ArrowUpCircle,
-  ArrowDownCircle,
-  AlertTriangle,
-  CheckCircle,
-  XCircle,
-  BarChart3,
-} from 'lucide-react';
+import './AdminPage.css';
 
-type AdminTab =
-  | 'overview'
-  | 'users'
-  | 'categories'
-  | 'system'
-  | 'ai'
-  | 'audit'
-  | 'feedback';
+export type AdminTab = 'overview' | 'users' | 'categories' | 'ai' | 'system' | 'audit' | 'settings';
+type StatusTone = 'good' | 'warn' | 'bad' | 'muted';
+
+export interface AdminPageProps {
+  activeTab?: AdminTab;
+  onTabChange?: (tab: AdminTab) => void;
+}
+
+interface AdminUser {
+  id: number;
+  name: string;
+  email: string;
+  role: 'user' | 'admin';
+  created_at: string;
+}
+
+interface AdminCategory {
+  id: number;
+  name: string;
+  type: 'income' | 'expense';
+  icon: string;
+  color: string;
+  is_default: number;
+}
 
 interface OverviewData {
   totals: {
     totalUsers: number;
     activeUsers: number;
-    suspendedUsers: number;
     admins: number;
     totalCategories: number;
     totalTransactions: number;
@@ -58,633 +76,1322 @@ interface OverviewData {
     newLast30Days: number;
     transactionsLast7Days: number;
   };
-  recentUsers: Array<{ id: number; name: string; email: string; role: string; created_at: string }>;
-  system: { nodeVersion: string; uptimeSeconds: number; env: string };
+  recentUsers: AdminUser[];
+  system: {
+    nodeVersion: string;
+    uptimeSeconds: number;
+    env: string;
+  };
 }
 
 interface SystemHealth {
-  backend: { status: string; uptimeSeconds: number; env: string; nodeVersion: string };
-  database: { connected: boolean; type: string; path?: string; size?: string };
-  api: { status: string; version: string };
-  ai: { configured: boolean; provider: string; model: string; hasKey?: boolean; error?: string };
-  sync: { note: string };
+  backend: {
+    status: string;
+    uptimeSeconds: number;
+    env: string;
+    nodeVersion: string;
+  };
+  database: {
+    connected: boolean;
+    type: string;
+    path?: string;
+    size?: string;
+  };
+  ai: {
+    configured: boolean;
+    provider: string;
+    model: string;
+    hasKey: boolean;
+    error?: string;
+  };
   timestamp: string;
 }
 
-function formatUptime(seconds: number): string {
-  const d = Math.floor(seconds / 86400);
-  const h = Math.floor((seconds % 86400) / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (d > 0) return `${d}d ${h}h ${m}m`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
+interface AuditData {
+  logs: Array<{ id: number; action: string; user?: string; timestamp?: string }>;
+  note?: string;
 }
 
-const SidebarItem: React.FC<{
+interface AITestResult {
+  connected: boolean;
+  provider?: string;
+  model?: string;
+  latencyMs?: number;
+  code?: string;
+  message?: string;
+}
+
+interface FlashMessage {
+  kind: 'success' | 'error';
+  message: string;
+}
+
+const NAV_ITEMS: Array<{ id: AdminTab; label: string; icon: LucideIcon }> = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'users', label: 'User Management', icon: Users },
+  { id: 'categories', label: 'Categories', icon: Tags },
+  { id: 'ai', label: 'AI Configuration', icon: Sparkles },
+  { id: 'system', label: 'System Health', icon: Activity },
+  { id: 'audit', label: 'Security & Audit Logs', icon: ShieldCheck },
+  { id: 'settings', label: 'Settings', icon: SettingsIcon },
+];
+
+function formatDate(value?: string): string {
+  if (!value) return '—';
+  const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 10);
+  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatDateTime(value?: string): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function formatUptime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '—';
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+function initialFor(name: string): string {
+  return (name.trim().charAt(0) || '?').toUpperCase();
+}
+
+function StatusValue({ tone, label }: { tone: StatusTone; label: string }) {
+  return (
+    <span className="admin-status-value">
+      <span className={`status-dot ${tone}`} />
+      {label}
+    </span>
+  );
+}
+
+function StatusRow({
+  icon,
+  label,
+  detail,
+  tone,
+  value,
+}: {
   icon: React.ReactNode;
   label: string;
-  active: boolean;
-  onClick: () => void;
-}> = ({ icon, label, active, onClick }) => (
-  <button
-    onClick={onClick}
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: '10px',
-      padding: '10px 12px',
-      borderRadius: 'var(--radius-md)',
-      fontSize: '13px',
-      fontWeight: active ? 600 : 500,
-      color: active ? '#ffffff' : 'var(--text-muted)',
-      backgroundColor: active ? 'var(--primary-600)' : 'transparent',
-      textAlign: 'left',
-      width: '100%',
-      transition: 'all var(--transition-fast)',
-    }}
-  >
-    {icon}
-    <span>{label}</span>
-  </button>
-);
+  detail: string;
+  tone: StatusTone;
+  value: string;
+}) {
+  return (
+    <div className="admin-status-row">
+      <div className="admin-status-main">
+        <div className="admin-status-label">
+          {icon}
+          {label}
+        </div>
+        <div className="admin-status-detail">{detail}</div>
+      </div>
+      <StatusValue tone={tone} label={value} />
+    </div>
+  );
+}
 
-export const AdminPage: React.FC = () => {
+function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="admin-detail-row">
+      <span className="admin-detail-label">{label}</span>
+      <span className="admin-detail-value">{value}</span>
+    </div>
+  );
+}
+
+function MetricCard({
+  label,
+  value,
+  hint,
+  icon,
+}: {
+  label: string;
+  value: React.ReactNode;
+  hint: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <Card className="admin-stat">
+      <div className="admin-stat-head">
+        <span className="admin-stat-label">{label}</span>
+        <span style={{ color: 'var(--text-dim)', display: 'inline-flex' }}>{icon}</span>
+      </div>
+      <div className="admin-stat-value">{value}</div>
+      <div className="admin-stat-hint">{hint}</div>
+    </Card>
+  );
+}
+
+function EmptyState({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <div className="admin-empty">
+      <div style={{ color: 'var(--text-dim)' }}>{icon}</div>
+      <div className="admin-empty-title">{title}</div>
+      <div className="admin-empty-text">{text}</div>
+    </div>
+  );
+}
+
+export const AdminPage: React.FC<AdminPageProps> = ({ activeTab, onTabChange }) => {
   const { user, isAdmin } = useAuth();
-  const [tab, setTab] = useState<AdminTab>('overview');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
+
+  const [internalTab, setInternalTab] = useState<AdminTab>('overview');
+  const tab = activeTab || internalTab;
+  const setTab = (newTab: AdminTab) => {
+    setInternalTab(newTab);
+    onTabChange?.(newTab);
+  };
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [flash, setFlash] = useState<FlashMessage | null>(null);
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
-  const [users, setUsers] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [health, setHealth] = useState<SystemHealth | null>(null);
-  const [audit, setAudit] = useState<any>(null);
-  const [feedback, setFeedback] = useState<any>(null);
+  const [healthError, setHealthError] = useState(false);
+  const [audit, setAudit] = useState<AuditData | null>(null);
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [userQuery, setUserQuery] = useState('');
+  const [roleConfirm, setRoleConfirm] = useState<{
+    user: AdminUser;
+    action: 'promote' | 'demote';
+  } | null>(null);
+  const [deleteUserTarget, setDeleteUserTarget] = useState<AdminUser | null>(null);
 
-  const [userSearch, setUserSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | 'user' | 'admin'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'income' | 'expense'>('all');
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<AdminCategory | null>(null);
+  const [categoryName, setCategoryName] = useState('');
+  const [categoryType, setCategoryType] = useState<'income' | 'expense'>('expense');
+  const [categoryIcon, setCategoryIcon] = useState('Tag');
+  const [categoryColor, setCategoryColor] = useState('#10b981');
+  const [categoryError, setCategoryError] = useState('');
+  const [categorySaving, setCategorySaving] = useState(false);
+  const [deleteCategoryTarget, setDeleteCategoryTarget] = useState<AdminCategory | null>(null);
 
-  const [userToDelete, setUserToDelete] = useState<any | null>(null);
-  const [userToPromote, setUserToPromote] = useState<any | null>(null);
-  const [userToDemote, setUserToDemote] = useState<any | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
+  const [aiTesting, setAiTesting] = useState(false);
+  const [aiTest, setAiTest] = useState<AITestResult | null>(null);
 
-  const [isCatModalOpen, setIsCatModalOpen] = useState(false);
-  const [catName, setCatName] = useState('');
-  const [catType, setCatType] = useState<'income' | 'expense'>('expense');
-  const [catIcon, setCatIcon] = useState('Tag');
-  const [catColor, setCatColor] = useState('#10b981');
-  const [catLoading, setCatLoading] = useState(false);
-  const [catError, setCatError] = useState<string | null>(null);
-  const [catToDelete, setCatToDelete] = useState<any | null>(null);
-  const [catDeleteLoading, setCatDeleteLoading] = useState(false);
-
-  const [backupLoading, setBackupLoading] = useState(false);
-  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
 
   const loadAll = useCallback(async () => {
+    if (!isAdmin) return;
     setLoading(true);
     setError(null);
+    setAiTest(null);
+
+    const [overviewRes, usersRes, categoriesRes, healthRes, auditRes] = await Promise.allSettled([
+      api.admin.getOverview(),
+      api.admin.getUsers(),
+      api.admin.getCategories(),
+      api.admin.getSystemHealth(),
+      api.admin.getAuditLogs(),
+    ]);
+
+    if (overviewRes.status === 'fulfilled') setOverview(overviewRes.value as OverviewData);
+    if (usersRes.status === 'fulfilled') setUsers(usersRes.value as AdminUser[]);
+    if (categoriesRes.status === 'fulfilled') setCategories(categoriesRes.value as AdminCategory[]);
+    if (auditRes.status === 'fulfilled') setAudit(auditRes.value as AuditData);
+
+    if (healthRes.status === 'fulfilled') {
+      setHealth(healthRes.value as SystemHealth);
+      setHealthError(false);
+    } else {
+      setHealth(null);
+      setHealthError(true);
+    }
+
+    const failed = [overviewRes, usersRes, categoriesRes, healthRes, auditRes].find(
+      (result) => result.status === 'rejected'
+    );
+    if (failed && failed.status === 'rejected') {
+      setError(errorMessage(failed.reason, 'Some admin data could not be loaded.'));
+    }
+
+    setLoading(false);
+  }, [isAdmin]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    if (!flash) return;
+    const timer = window.setTimeout(() => setFlash(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
+
+  const filteredUsers = useMemo(() => {
+    const query = userQuery.trim().toLowerCase();
+    if (!query) return users;
+    return users.filter(
+      (entry) =>
+        entry.name.toLowerCase().includes(query) || entry.email.toLowerCase().includes(query)
+    );
+  }, [users, userQuery]);
+
+  const filteredCategories = useMemo(
+    () =>
+      categories.filter((category) => categoryFilter === 'all' || category.type === categoryFilter),
+    [categories, categoryFilter]
+  );
+
+  const backendTone: StatusTone = health ? 'good' : healthError ? 'bad' : 'muted';
+  const backendLabel = health ? 'Available' : healthError ? 'Unavailable' : 'Checking';
+  const dbTone: StatusTone = health
+    ? health.database.connected
+      ? 'good'
+      : 'bad'
+    : healthError
+      ? 'bad'
+      : 'muted';
+  const dbLabel = health
+    ? health.database.connected
+      ? 'Connected'
+      : 'Disconnected'
+    : healthError
+      ? 'Unavailable'
+      : 'Checking';
+  const aiTone: StatusTone = health
+    ? health.ai.error
+      ? 'bad'
+      : health.ai.configured
+        ? 'good'
+        : 'warn'
+    : 'muted';
+  const aiLabel = health
+    ? health.ai.error
+      ? 'Error'
+      : health.ai.configured
+        ? 'Configured'
+        : 'Not configured'
+    : 'Checking';
+  const overallTone: StatusTone = health
+    ? health.database.connected
+      ? 'good'
+      : 'bad'
+    : healthError
+      ? 'bad'
+      : 'muted';
+  const overallLabel = health
+    ? health.database.connected
+      ? 'Healthy'
+      : 'Degraded'
+    : healthError
+      ? 'Unavailable'
+      : 'Checking';
+  const displayProvider = health
+    ? health.ai.provider === 'mock'
+      ? 'Mock (local)'
+      : health.ai.provider
+    : '—';
+
+  const notify = (kind: FlashMessage['kind'], message: string) => {
+    setFlash({ kind, message });
+  };
+
+  const performRoleChange = async () => {
+    if (!roleConfirm) return;
+    setLoading(true);
     try {
-      const [ov, us, cats, sys, aud, fb] = await Promise.allSettled([
-        api.admin.getOverview(),
-        api.admin.getUsers(),
-        api.admin.getCategories(),
-        api.admin.getSystemHealth(),
-        api.admin.getAuditLogs(),
-        api.admin.getFeedback(),
-      ]);
-      if (ov.status === 'fulfilled') setOverview(ov.value as OverviewData);
-      if (us.status === 'fulfilled') setUsers(us.value as any[]);
-      if (cats.status === 'fulfilled') setCategories(cats.value as any[]);
-      if (sys.status === 'fulfilled') setHealth(sys.value as SystemHealth);
-      if (aud.status === 'fulfilled') setAudit(aud.value);
-      if (fb.status === 'fulfilled') setFeedback(fb.value);
-    } catch (e: any) {
-      setError(e.message || 'Failed to load admin data');
+      await api.admin.updateUserStatus(roleConfirm.user.id, { action: roleConfirm.action });
+      notify(
+        'success',
+        roleConfirm.action === 'promote'
+          ? `${roleConfirm.user.name} is now an administrator.`
+          : `${roleConfirm.user.name} is now a regular user.`
+      );
+      setRoleConfirm(null);
+      await loadAll();
+    } catch (err) {
+      notify('error', errorMessage(err, 'Could not update this account.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
-  useEffect(() => {
-    if (isAdmin) loadAll();
-  }, [isAdmin, loadAll]);
-
-  const filteredUsers = useMemo(() => {
-    let list = users || [];
-    if (roleFilter !== 'all') list = list.filter((u) => u.role === roleFilter);
-    if (userSearch.trim()) {
-      const q = userSearch.toLowerCase();
-      list = list.filter((u) => (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
-    }
-    return list;
-  }, [users, roleFilter, userSearch]);
-
-  const handlePromote = async () => {
-    if (!userToPromote) return;
-    setActionLoading(true);
+  const performDeleteUser = async () => {
+    if (!deleteUserTarget) return;
+    setLoading(true);
     try {
-      await api.admin.updateUserStatus(userToPromote.id, { action: 'promote' });
+      await api.admin.deleteUser(deleteUserTarget.id);
+      notify('success', `${deleteUserTarget.name}'s account was deleted.`);
+      setDeleteUserTarget(null);
       await loadAll();
-      setUserToPromote(null);
-    } catch (e: any) {
-      alert(e.message || 'Failed to promote user');
+    } catch (err) {
+      notify('error', errorMessage(err, 'Could not delete this account.'));
     } finally {
-      setActionLoading(false);
+      setLoading(false);
     }
   };
 
-  const handleDemote = async () => {
-    if (!userToDemote) return;
-    setActionLoading(true);
+  const openCreateCategory = () => {
+    setEditingCategory(null);
+    setCategoryName('');
+    setCategoryType('expense');
+    setCategoryIcon('Tag');
+    setCategoryColor('#10b981');
+    setCategoryError('');
+    setCategoryModalOpen(true);
+  };
+
+  const openEditCategory = (category: AdminCategory) => {
+    setEditingCategory(category);
+    setCategoryName(category.name);
+    setCategoryType(category.type);
+    setCategoryIcon(category.icon || 'Tag');
+    setCategoryColor(category.color || '#10b981');
+    setCategoryError('');
+    setCategoryModalOpen(true);
+  };
+
+  const saveCategory = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!categoryName.trim()) {
+      setCategoryError('Category name is required.');
+      return;
+    }
+
+    setCategorySaving(true);
+    setCategoryError('');
     try {
-      await api.admin.updateUserStatus(userToDemote.id, { action: 'demote' });
+      if (editingCategory) {
+        await api.admin.updateCategory(editingCategory.id, {
+          name: categoryName.trim(),
+          icon: categoryIcon.trim() || 'Tag',
+          color: categoryColor,
+        });
+        notify('success', 'Category updated.');
+      } else {
+        await api.admin.createCategory({
+          name: categoryName.trim(),
+          type: categoryType,
+          icon: categoryIcon.trim() || 'Tag',
+          color: categoryColor,
+          is_default: 1,
+        });
+        notify('success', 'Category created.');
+      }
+      setCategoryModalOpen(false);
       await loadAll();
-      setUserToDemote(null);
-    } catch (e: any) {
-      alert(e.message || 'Failed to demote user');
+    } catch (err) {
+      setCategoryError(errorMessage(err, 'Could not save this category.'));
     } finally {
-      setActionLoading(false);
+      setCategorySaving(false);
     }
   };
 
-  const handleDeleteUser = async () => {
-    if (!userToDelete) return;
-    setActionLoading(true);
+  const performDeleteCategory = async () => {
+    if (!deleteCategoryTarget) return;
+    setLoading(true);
     try {
-      await api.admin.deleteUser(userToDelete.id);
+      await api.admin.deleteCategory(deleteCategoryTarget.id);
+      notify('success', `${deleteCategoryTarget.name} was removed.`);
+      setDeleteCategoryTarget(null);
       await loadAll();
-      setUserToDelete(null);
-    } catch (e: any) {
-      alert(e.message || 'Failed to delete user');
+    } catch (err) {
+      notify('error', errorMessage(err, 'Could not delete this category. It may still be in use.'));
     } finally {
-      setActionLoading(false);
+      setLoading(false);
     }
   };
 
-  const handleCreateCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCatLoading(true);
-    setCatError(null);
+  const testAI = async () => {
+    setAiTesting(true);
+    setAiTest(null);
     try {
-      await api.admin.createCategory({ name: catName.trim(), type: catType, icon: catIcon, color: catColor, is_default: 1 });
-      setIsCatModalOpen(false);
-      setCatName('');
-      await loadAll();
-    } catch (e: any) {
-      setCatError(e.message || 'Failed to create category');
+      const result = (await api.admin.testAIConnection()) as AITestResult;
+      setAiTest(result);
+    } catch (err) {
+      setAiTest({
+        connected: false,
+        message: errorMessage(err, 'Could not reach the AI service.'),
+      });
     } finally {
-      setCatLoading(false);
+      setAiTesting(false);
     }
   };
 
-  const handleDeleteCategory = async () => {
-    if (!catToDelete) return;
-    setCatDeleteLoading(true);
-    try {
-      await api.admin.deleteCategory(catToDelete.id);
-      await loadAll();
-      setCatToDelete(null);
-    } catch (e: any) {
-      alert(e.message || 'Failed to delete category');
-    } finally {
-      setCatDeleteLoading(false);
-    }
-  };
+  const savePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setPasswordError('');
+    setPasswordSuccess('');
 
-  const handleBackup = async () => {
-    setBackupLoading(true);
-    setBackupMsg(null);
+    if (newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+
+    setPasswordSaving(true);
     try {
-      const res = await api.admin.createBackup();
-      const url = window.URL.createObjectURL(res.blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = res.filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-      setBackupMsg('Backup downloaded successfully.');
-    } catch (e: any) {
-      alert(e.message || 'Failed to create backup');
+      await api.auth.updatePassword({ currentPassword, newPassword });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordSuccess('Password updated successfully.');
+      notify('success', 'Administrator password updated.');
+    } catch (err) {
+      setPasswordError(errorMessage(err, 'Could not update the password.'));
     } finally {
-      setBackupLoading(false);
+      setPasswordSaving(false);
     }
   };
 
   if (!isAdmin) {
     return (
-      <Card style={{ textAlign: 'center', padding: '60px 20px' }}>
-        <div style={{ color: 'var(--expense-color)', marginBottom: '14px' }}>
-          <AlertTriangle size={36} />
+      <Card>
+        <div className="admin-restricted">
+          <ShieldCheck size={32} className="admin-restricted-icon" />
+          <h2 className="admin-empty-title">Administrator access required</h2>
+          <p className="admin-empty-text">
+            This area is restricted to administrator accounts. Sign in with an administrator account
+            to continue.
+          </p>
         </div>
-        <h3 style={{ fontSize: '18px', fontWeight: 700 }}>Access Restricted</h3>
-        <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginTop: '6px' }}>
-          You must be authenticated as an administrator to access this area.
-        </p>
       </Card>
     );
   }
 
-  const Nav = () => (
-    <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-      <SidebarItem icon={<BarChart3 size={16} />} label="Overview" active={tab === 'overview'} onClick={() => { setTab('overview'); setSidebarOpen(false); }} />
-      <SidebarItem icon={<Users size={16} />} label="User Management" active={tab === 'users'} onClick={() => { setTab('users'); setSidebarOpen(false); }} />
-      <SidebarItem icon={<Tag size={16} />} label="Database & Categories" active={tab === 'categories'} onClick={() => { setTab('categories'); setSidebarOpen(false); }} />
-      <SidebarItem icon={<Activity size={16} />} label="System Monitoring" active={tab === 'system'} onClick={() => { setTab('system'); setSidebarOpen(false); }} />
-      <SidebarItem icon={<Brain size={16} />} label="AI Management" active={tab === 'ai'} onClick={() => { setTab('ai'); setSidebarOpen(false); }} />
-      <SidebarItem icon={<FileText size={16} />} label="Security & Audit Logs" active={tab === 'audit'} onClick={() => { setTab('audit'); setSidebarOpen(false); }} />
-      <SidebarItem icon={<MessageSquare size={16} />} label="Feedback & Issues" active={tab === 'feedback'} onClick={() => { setTab('feedback'); setSidebarOpen(false); }} />
-    </nav>
+  const overviewTab = (
+    <>
+      <div className="admin-stat-grid">
+        <MetricCard
+          label="Total registered users"
+          value={overview ? overview.totals.totalUsers.toLocaleString() : '—'}
+          hint={
+            overview
+              ? `${overview.totals.admins} administrator${overview.totals.admins === 1 ? '' : 's'}`
+              : 'Live account count'
+          }
+          icon={<Users size={18} />}
+        />
+        <MetricCard
+          label="Total transactions"
+          value={overview ? overview.totals.totalTransactions.toLocaleString() : '—'}
+          hint={
+            overview
+              ? `${overview.growth.transactionsLast7Days} in the last 7 days`
+              : 'Live transaction count'
+          }
+          icon={<ArrowUpCircle size={18} />}
+        />
+        <MetricCard
+          label="AI service status"
+          value={aiLabel}
+          hint={health ? `${displayProvider} • ${health.ai.model}` : 'Provider configuration'}
+          icon={<Sparkles size={18} />}
+        />
+        <MetricCard
+          label="Actual system health status"
+          value={overallLabel}
+          hint="Backend and database status"
+          icon={<Activity size={18} />}
+        />
+      </div>
+
+      <div className="admin-content-grid">
+        <Card
+          title="Recent registrations"
+          subtitle="Newest accounts"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setTab('users')}>
+              View all
+            </Button>
+          }
+        >
+          {overview && overview.recentUsers.length > 0 ? (
+            <div className="admin-reg-list">
+              {overview.recentUsers.map((entry) => (
+                <div className="admin-reg-row" key={entry.id}>
+                  <div className="admin-avatar">{initialFor(entry.name)}</div>
+                  <div className="admin-reg-main">
+                    <div className="admin-reg-name">{entry.name}</div>
+                    <div className="admin-reg-date">Registered {formatDate(entry.created_at)}</div>
+                  </div>
+                  <Badge variant={entry.role === 'admin' ? 'admin' : 'neutral'}>
+                    {entry.role === 'admin' ? 'Administrator' : 'User'}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<Users size={22} />}
+              title="No registrations yet"
+              text="New accounts will appear here as users sign up."
+            />
+          )}
+        </Card>
+
+        <Card
+          title="System status"
+          subtitle={health ? `Checked ${formatDateTime(health.timestamp)}` : 'Live checks'}
+        >
+          <div className="admin-status-list">
+            <StatusRow
+              icon={<Database size={15} />}
+              label="Database"
+              detail={
+                health
+                  ? `${health.database.type}${health.database.size ? ` • ${health.database.size}` : ''}`
+                  : 'Waiting for the health check'
+              }
+              tone={dbTone}
+              value={dbLabel}
+            />
+            <StatusRow
+              icon={<Server size={15} />}
+              label="Backend"
+              detail={
+                health
+                  ? `Node ${health.backend.nodeVersion} • ${health.backend.env}`
+                  : 'Waiting for the health check'
+              }
+              tone={backendTone}
+              value={backendLabel}
+            />
+            <StatusRow
+              icon={<Sparkles size={15} />}
+              label="AI service"
+              detail={health ? `${displayProvider} • ${health.ai.model}` : 'Waiting for the health check'}
+              tone={aiTone}
+              value={aiLabel}
+            />
+          </div>
+          <p className="admin-note">Status is read live from the admin health endpoint.</p>
+        </Card>
+      </div>
+    </>
   );
 
-  return (
-    <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start' }}>
-      {/* Desktop Sidebar */}
-      <aside
-        className="admin-desktop-sidebar"
-        style={{
-          width: '260px',
-          flexShrink: 0,
-          backgroundColor: 'var(--bg-sidebar)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-lg)',
-          padding: '18px 14px',
-          position: 'sticky',
-          top: '84px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0 8px 14px 8px', borderBottom: '1px solid var(--border-subtle)', marginBottom: '12px' }}>
-          <ShieldCheck size={18} color="var(--income-color)" />
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '14px' }}>Admin Control</div>
-            <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>{user?.email}</div>
+  const usersTab = (
+    <Card
+      title="User Management"
+      subtitle={`${users.length} registered account${users.length === 1 ? '' : 's'}`}
+      action={
+        <div className="admin-toolbar">
+          <div className="admin-search">
+            <Search size={14} />
+            <input
+              value={userQuery}
+              onChange={(event) => setUserQuery(event.target.value)}
+              placeholder="Search users..."
+              aria-label="Search users"
+            />
           </div>
         </div>
-        <Nav />
-      </aside>
+      }
+    >
+      {filteredUsers.length > 0 ? (
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Registered</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUsers.map((entry) => (
+                <tr key={entry.id}>
+                  <td data-label="User">
+                    <div className="admin-user-cell">
+                      <div className="admin-avatar">{initialFor(entry.name)}</div>
+                      <div>
+                        <div className="admin-user-name">
+                          {entry.name}
+                          {entry.id === user?.id ? ' (you)' : ''}
+                        </div>
+                        <div className="admin-user-email">{entry.email}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-label="Role">
+                    <Badge variant={entry.role === 'admin' ? 'admin' : 'neutral'}>
+                      {entry.role === 'admin' ? 'Administrator' : 'User'}
+                    </Badge>
+                  </td>
+                  <td data-label="Status">
+                    <Badge variant="income">Active</Badge>
+                  </td>
+                  <td data-label="Registered" className="admin-date-cell">
+                    {formatDate(entry.created_at)}
+                  </td>
+                  <td data-label="Actions">
+                    <div className="admin-actions-cell">
+                      {entry.id === user?.id ? (
+                        <span className="admin-note" style={{ marginTop: 0 }}>
+                          Current session
+                        </span>
+                      ) : (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon={
+                              entry.role === 'admin' ? (
+                                <ArrowDownCircle size={14} />
+                              ) : (
+                                <ArrowUpCircle size={14} />
+                              )
+                            }
+                            onClick={() =>
+                              setRoleConfirm({
+                                user: entry,
+                                action: entry.role === 'admin' ? 'demote' : 'promote',
+                              })
+                            }
+                          >
+                            {entry.role === 'admin' ? 'Make user' : 'Make admin'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon={<Trash2 size={14} />}
+                            style={{ color: 'var(--expense-color)' }}
+                            onClick={() => setDeleteUserTarget(entry)}
+                          >
+                            Delete
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState
+          icon={<Search size={22} />}
+          title="No matching users"
+          text="Try a different name or email address."
+        />
+      )}
+      <p className="admin-note">
+        Account suspension is not supported by the current database schema. Registered accounts are
+        shown as active.
+      </p>
+    </Card>
+  );
 
-      {/* Mobile Drawer */}
-      {sidebarOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 60, backgroundColor: 'rgba(0,0,0,0.7)' }} onClick={() => setSidebarOpen(false)}>
-          <aside
-            style={{
-              width: '280px',
-              height: '100%',
-              backgroundColor: 'var(--bg-sidebar)',
-              borderRight: '1px solid var(--border-subtle)',
-              padding: '18px 14px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <ShieldCheck size={18} color="var(--income-color)" />
-                <div style={{ fontWeight: 700 }}>Admin Control</div>
+  const categoriesTab = (
+    <Card
+      title="System Categories"
+      subtitle="Default categories available to every account"
+      action={
+        <Button size="sm" icon={<Plus size={14} />} onClick={openCreateCategory}>
+          Add category
+        </Button>
+      }
+    >
+      <div className="admin-toolbar" style={{ marginBottom: '14px' }}>
+        <select
+          className="admin-select"
+          value={categoryFilter}
+          onChange={(event) =>
+            setCategoryFilter(event.target.value as 'all' | 'income' | 'expense')
+          }
+          aria-label="Filter categories by type"
+        >
+          <option value="all">All categories</option>
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+      </div>
+
+      {filteredCategories.length > 0 ? (
+        <div className="admin-category-grid">
+          {filteredCategories.map((category) => (
+            <div className="admin-category" key={category.id}>
+              <div className="admin-category-main">
+                <div className="admin-category-icon">
+                  <CategoryIcon name={category.icon} size={16} color={category.color} />
+                </div>
+                <div>
+                  <div className="admin-category-name">{category.name}</div>
+                  <div className="admin-category-meta">
+                    {category.type === 'income' ? 'Income' : 'Expense'} • System
+                  </div>
+                </div>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setSidebarOpen(false)}>
-                Close
-              </Button>
+              <div className="admin-category-actions">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Pencil size={14} />}
+                  aria-label={`Edit ${category.name}`}
+                  onClick={() => openEditCategory(category)}
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash2 size={14} />}
+                  style={{ color: 'var(--expense-color)' }}
+                  aria-label={`Delete ${category.name}`}
+                  onClick={() => setDeleteCategoryTarget(category)}
+                />
+              </div>
             </div>
-            <Nav />
-          </aside>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={<Tags size={22} />}
+          title="No categories in this filter"
+          text="Choose another type or add a new system category."
+        />
+      )}
+      <p className="admin-note">
+        Only shared system categories are listed. User-created categories remain private to their
+        owners.
+      </p>
+    </Card>
+  );
+
+  const aiTab = (
+    <Card
+      title="AI Configuration"
+      subtitle="Provider status and safe connectivity testing"
+      action={
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<RefreshCw size={14} />}
+          onClick={loadAll}
+          loading={loading}
+        >
+          Refresh status
+        </Button>
+      }
+    >
+      <div className="admin-detail-list">
+        <DetailRow label="Provider" value={displayProvider} />
+        <DetailRow label="Model" value={health?.ai.model || '—'} />
+        <DetailRow
+          label="API key"
+          value={
+            health?.ai.hasKey
+              ? 'Configured on server'
+              : health?.ai.provider === 'mock'
+                ? 'Not required for mock provider'
+                : 'Not configured'
+          }
+        />
+        <DetailRow label="Availability" value={aiLabel} />
+      </div>
+
+      {health?.ai.error && (
+        <div className="admin-inline-error">
+          <AlertTriangle size={15} />
+          <span>{health.ai.error}</span>
         </div>
       )}
 
-      {/* Main */}
-      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '22px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+      <div className="admin-ai-test">
+        <Button onClick={testAI} loading={aiTesting} icon={<Sparkles size={15} />}>
+          Test connection
+        </Button>
+      </div>
+
+      {aiTest && (
+        <div className={aiTest.connected ? 'admin-inline-success' : 'admin-inline-error'}>
+          {aiTest.connected ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
+          <span>
+            {aiTest.connected
+              ? `Connected via ${aiTest.provider || displayProvider}${
+                  typeof aiTest.latencyMs === 'number' ? ` in ${aiTest.latencyMs} ms` : ''
+                }.`
+              : aiTest.message || 'The AI service could not be reached.'}
+            {!aiTest.connected && aiTest.code ? ` (${aiTest.code})` : ''}
+          </span>
+        </div>
+      )}
+
+      <p className="admin-note">
+        The test sends a short prompt directly to the configured provider. It never sends user
+        transactions, balances, bank accounts, or other financial records.
+      </p>
+    </Card>
+  );
+
+  const systemTab = (
+    <>
+      <Card
+        title="System Health"
+        subtitle={health ? `Latest check ${formatDateTime(health.timestamp)}` : 'No health response'}
+        action={
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw size={14} />}
+            onClick={loadAll}
+            loading={loading}
+          >
+            Check again
+          </Button>
+        }
+      >
+        <div className="admin-health-grid">
           <div>
-            <h2 style={{ fontSize: '24px', fontWeight: 800 }}>Administration Dashboard</h2>
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-              {tab === 'overview' && 'System overview and real-time metrics'}
-              {tab === 'users' && 'Manage users, roles and access'}
-              {tab === 'categories' && 'System categories and database backup'}
-              {tab === 'system' && 'Backend, database and API health'}
-              {tab === 'ai' && 'AI configuration and status'}
-              {tab === 'audit' && 'Administrative audit trail'}
-              {tab === 'feedback' && 'User feedback and issues'}
+            <div className="admin-status-label">
+              <Server size={15} /> Backend
+            </div>
+            <div className="admin-health-value" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span className={`status-dot ${backendTone}`} />
+              {backendLabel}
+            </div>
+            <div className="admin-health-meta">
+              <DetailRow label="Environment" value={health?.backend.env || '—'} />
+              <DetailRow label="Node" value={health?.backend.nodeVersion || '—'} />
+              <DetailRow
+                label="Uptime"
+                value={health ? formatUptime(health.backend.uptimeSeconds) : '—'}
+              />
+            </div>
+          </div>
+          <div>
+            <div className="admin-status-label">
+              <Database size={15} /> Database
+            </div>
+            <div className="admin-health-value" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span className={`status-dot ${dbTone}`} />
+              {dbLabel}
+            </div>
+            <div className="admin-health-meta">
+              <DetailRow label="Engine" value={health?.database.type || '—'} />
+              <DetailRow label="File" value={health?.database.path || '—'} />
+              <DetailRow label="Size" value={health?.database.size || '—'} />
+            </div>
+          </div>
+          <div>
+            <div className="admin-status-label">
+              <Sparkles size={15} /> AI service
+            </div>
+            <div className="admin-health-value" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span className={`status-dot ${aiTone}`} />
+              {aiLabel}
+            </div>
+            <div className="admin-health-meta">
+              <DetailRow label="Provider" value={displayProvider} />
+              <DetailRow label="Model" value={health?.ai.model || '—'} />
+              <DetailRow label="API key" value={health?.ai.hasKey ? 'Configured' : 'Not configured'} />
+            </div>
+          </div>
+        </div>
+        <p className="admin-note">
+          Overall status: <strong>{overallLabel}</strong>. Backend availability is confirmed by this
+          health response; database status is checked with a live query.
+        </p>
+      </Card>
+    </>
+  );
+
+  const auditTab = (
+    <>
+      <Card title="Security & Audit Logs" subtitle="Available security events">
+        {audit && audit.logs.length > 0 ? (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Action</th>
+                  <th>Account</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {audit.logs.map((entry) => (
+                  <tr key={entry.id}>
+                    <td data-label="Action">{entry.action}</td>
+                    <td data-label="Account">{entry.user || '—'}</td>
+                    <td data-label="Time" className="admin-date-cell">
+                      {formatDateTime(entry.timestamp)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            icon={<ShieldCheck size={22} />}
+            title="No audit events available"
+            text={
+              audit?.note ||
+              'Audit-log storage is not part of the current database schema, so no events can be listed yet.'
+            }
+          />
+        )}
+      </Card>
+
+      <Card title="Active safeguards" subtitle="Implemented in the current server">
+        <div className="admin-status-list">
+          <StatusRow
+            icon={<ShieldCheck size={15} />}
+            label="Server-side admin authorization"
+            detail="Every admin API route requires an authenticated administrator."
+            tone="good"
+            value="Enabled"
+          />
+          <StatusRow
+            icon={<Lock size={15} />}
+            label="Password hashing"
+            detail="Passwords are stored as bcrypt hashes, never in plain text."
+            tone="good"
+            value="Enabled"
+          />
+          <StatusRow
+            icon={<Lock size={15} />}
+            label="Server-side secrets"
+            detail="API keys and credentials are never returned to the browser."
+            tone="good"
+            value="Enabled"
+          />
+          <StatusRow
+            icon={<Sparkles size={15} />}
+            label="Financial data isolation"
+            detail="The AI connection test sends no transactions, balances, or account data."
+            tone="good"
+            value="Enforced"
+          />
+        </div>
+      </Card>
+    </>
+  );
+
+  const settingsTab = (
+    <div className="admin-settings-grid">
+      <Card title="Administrator account" subtitle="Signed-in session">
+        <div className="admin-detail-list">
+          <DetailRow label="Name" value={user?.name || '—'} />
+          <DetailRow label="Email" value={user?.email || '—'} />
+          <DetailRow label="Role" value="Administrator" />
+          <DetailRow label="Member since" value={user?.created_at ? formatDate(user.created_at) : '—'} />
+        </div>
+      </Card>
+
+      <Card title="Appearance" subtitle="Theme preference">
+        <div className="admin-toolbar" style={{ justifyContent: 'space-between' }}>
+          <div>
+            <div className="admin-status-label">
+              {theme === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
+              {theme === 'dark' ? 'Dark theme' : 'Light theme'}
+            </div>
+            <div className="admin-status-detail">Your preference is stored on this device.</div>
+          </div>
+          <Button variant="secondary" size="sm" onClick={toggleTheme}>
+            Switch to {theme === 'dark' ? 'light' : 'dark'}
+          </Button>
+        </div>
+      </Card>
+
+      <Card title="Change password" subtitle="Update the administrator password">
+        <form className="admin-form" onSubmit={savePassword}>
+          <Input
+            label="Current password"
+            type="password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            autoComplete="current-password"
+            required
+          />
+          <Input
+            label="New password"
+            type="password"
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            helperText="At least 6 characters."
+            autoComplete="new-password"
+            required
+          />
+          <Input
+            label="Confirm new password"
+            type="password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            autoComplete="new-password"
+            required
+          />
+          {passwordError && (
+            <div className="admin-inline-error" style={{ marginTop: 0 }}>
+              <AlertTriangle size={15} />
+              <span>{passwordError}</span>
+            </div>
+          )}
+          {passwordSuccess && (
+            <div className="admin-inline-success" style={{ marginTop: 0 }}>
+              <CheckCircle2 size={15} />
+              <span>{passwordSuccess}</span>
+            </div>
+          )}
+          <div className="admin-form-actions">
+            <Button type="submit" loading={passwordSaving}>
+              Update password
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      <Card title="Session security" subtitle="Server-enforced access">
+        <div className="admin-status-list">
+          <StatusRow
+            icon={<ShieldCheck size={15} />}
+            label="Role verification"
+            detail="Admin routes re-check the current database role on every request."
+            tone="good"
+            value="Enforced"
+          />
+          <StatusRow
+            icon={<Lock size={15} />}
+            label="Token handling"
+            detail="The session token stays in the browser and is sent with API requests."
+            tone="good"
+            value="Active"
+          />
+        </div>
+        <p className="admin-note">
+          Use Settings → Profile in the main app to update your display name or currency.
+        </p>
+      </Card>
+    </div>
+  );
+
+  const tabContent: Record<AdminTab, React.ReactNode> = {
+    overview: overviewTab,
+    users: usersTab,
+    categories: categoriesTab,
+    ai: aiTab,
+    system: systemTab,
+    audit: auditTab,
+    settings: settingsTab,
+  };
+
+  return (
+    <div className="admin-shell">
+      <main className="admin-main">
+        <div className="admin-header">
+          <div>
+            <h1 className="admin-title">Admin Portal</h1>
+            <p className="admin-subtitle">
+              Manage users, categories, AI configuration, and system health.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <Button variant="ghost" size="sm" className="admin-mobile-menu" onClick={() => setSidebarOpen(true)}>
-              Menu
-            </Button>
-            <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} onClick={() => void loadAll()} loading={loading}>
+          <div className="admin-header-actions">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<RefreshCw size={14} />}
+              onClick={loadAll}
+              loading={loading}
+            >
               Refresh
             </Button>
           </div>
         </div>
 
-        {error && (
-          <Card>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--expense-color)' }}>
-              <AlertTriangle size={16} />
-              <span style={{ fontSize: '13px' }}>{error}</span>
-            </div>
-          </Card>
-        )}
-
-        {tab === 'overview' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
-              <Card glow="ai">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Total Users</span>
-                  <Users size={18} color="var(--ai-primary)" />
-                </div>
-                <div style={{ fontSize: '26px', fontWeight: 800, marginTop: '6px' }}>{overview?.totals.totalUsers ?? 0}</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px' }}>Admins: {overview?.totals.admins ?? 0}</div>
-              </Card>
-              <Card>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>New (7d)</span>
-                  <ArrowUpCircle size={18} color="var(--income-color)" />
-                </div>
-                <div style={{ fontSize: '26px', fontWeight: 800, marginTop: '6px' }}>{overview?.growth.newLast7Days ?? 0}</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px' }}>30d: {overview?.growth.newLast30Days ?? 0}</div>
-              </Card>
-              <Card>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Transactions</span>
-                  <Receipt size={18} />
-                </div>
-                <div style={{ fontSize: '26px', fontWeight: 800, marginTop: '6px' }}>{overview?.totals.totalTransactions ?? 0}</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px' }}>Last 7d: {overview?.growth.transactionsLast7Days ?? 0}</div>
-              </Card>
-              <Card>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Uptime</span>
-                  <Clock size={18} />
-                </div>
-                <div style={{ fontSize: '26px', fontWeight: 800, marginTop: '6px' }}>{formatUptime(overview?.system.uptimeSeconds ?? 0)}</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px' }}>{overview?.system.nodeVersion}</div>
-              </Card>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-              <Card title="Recent Registrations" subtitle="Latest users">
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {(overview?.recentUsers || []).map((u) => (
-                    <div key={u.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div>
-                        <div style={{ fontSize: '13px', fontWeight: 600 }}>{u.name}</div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>{u.email}</div>
-                      </div>
-                      <Badge variant={u.role === 'admin' ? 'admin' : 'neutral'}>{u.role}</Badge>
-                    </div>
-                  ))}
-                  {(overview?.recentUsers || []).length === 0 && <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>No recent users</div>}
-                </div>
-              </Card>
-              <Card title="System Snapshot" subtitle="Real backend data">
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '12px' }}>
-                  <div style={{ color: 'var(--text-dim)' }}>Categories</div>
-                  <div style={{ textAlign: 'right' }}>{overview?.totals.totalCategories ?? 0}</div>
-                  <div style={{ color: 'var(--text-dim)' }}>Budgets</div>
-                  <div style={{ textAlign: 'right' }}>{overview?.totals.totalBudgets ?? 0}</div>
-                  <div style={{ color: 'var(--text-dim)' }}>Savings Goals</div>
-                  <div style={{ textAlign: 'right' }}>{overview?.totals.totalSavingsGoals ?? 0}</div>
-                  <div style={{ color: 'var(--text-dim)' }}>Environment</div>
-                  <div style={{ textAlign: 'right' }}>{overview?.system.env}</div>
-                </div>
-              </Card>
-            </div>
-          </div>
-        )}
-
-        {tab === 'users' && (
-          <Card title="User Management" subtitle="Search, filter and manage access" action={
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <div style={{ position: 'relative' }}>
-                <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
-                <input
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Search users..."
-                  style={{ padding: '6px 10px 6px 28px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)', fontSize: '12px' }}
-                />
-              </div>
-              <select
-                value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value as any)}
-                style={{ padding: '6px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)', fontSize: '12px' }}
+        <div className="admin-mobile-tabs" role="tablist" aria-label="Admin sections">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                className={`admin-mobile-tab ${tab === item.id ? 'active' : ''}`}
+                onClick={() => setTab(item.id)}
               >
-                <option value="all">All roles</option>
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-              </select>
-            </div>
-          }>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', color: 'var(--text-dim)', textTransform: 'uppercase', fontSize: '11px' }}>
-                    <th style={{ padding: '10px 12px' }}>User</th>
-                    <th style={{ padding: '10px 12px' }}>Email</th>
-                    <th style={{ padding: '10px 12px' }}>Role</th>
-                    <th style={{ padding: '10px 12px' }}>Joined</th>
-                    <th style={{ padding: '10px 12px', textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredUsers.map((u) => (
-                    <tr key={u.id} style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                      <td style={{ padding: '10px 12px', fontWeight: 600 }}>{u.name}</td>
-                      <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{u.email}</td>
-                      <td style={{ padding: '10px 12px' }}><Badge variant={u.role === 'admin' ? 'admin' : 'neutral'}>{u.role}</Badge></td>
-                      <td style={{ padding: '10px 12px', color: 'var(--text-dim)' }}>{(u.created_at || '').slice(0, 10)}</td>
-                      <td style={{ padding: '10px 12px', display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
-                        {u.id !== user?.id && u.role === 'user' && (
-                          <Button variant="ghost" size="sm" icon={<ArrowUpCircle size={14} />} onClick={() => setUserToPromote(u)}>
-                            Promote
-                          </Button>
-                        )}
-                        {u.id !== user?.id && u.role === 'admin' && (
-                          <Button variant="ghost" size="sm" icon={<ArrowDownCircle size={14} />} onClick={() => setUserToDemote(u)}>
-                            Demote
-                          </Button>
-                        )}
-                        {u.id !== user?.id && (
-                          <Button variant="ghost" size="sm" icon={<Trash2 size={14} color="var(--expense-color)" />} onClick={() => setUserToDelete(u)}>
-                            Delete
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        )}
+                <Icon size={14} />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
 
-        {tab === 'categories' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <Card title="Database & Backup" subtitle="Safe backup of current SQLite database">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600 }}>Create backup</div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>Downloads a copy of the current database file. Confirmation required conceptually.</div>
-                </div>
-                <Button variant="primary" icon={<Download size={16} />} onClick={handleBackup} loading={backupLoading}>
-                  Download backup
-                </Button>
-              </div>
-              {backupMsg && <div style={{ marginTop: '10px', fontSize: '12px', color: 'var(--income-color)' }}>{backupMsg}</div>}
-            </Card>
-
-            <Card title="System Categories" subtitle="Default income/expense categories" action={
-              <Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={() => setIsCatModalOpen(true)}>
-                Add Category
-              </Button>
-            }>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
-                {categories.map((c) => (
-                  <div key={c.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <CategoryIcon name={c.icon} color={c.color} size={16} />
-                      <div>
-                        <div style={{ fontSize: '13px', fontWeight: 600 }}>{c.name}</div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-dim)', textTransform: 'capitalize' }}>{c.type} • {c.is_default ? 'System Default' : 'Custom'}</div>
-                      </div>
-                    </div>
-                    {c.is_default === 1 && (
-                      <Button variant="ghost" size="sm" icon={<Trash2 size={14} color="var(--expense-color)" />} onClick={() => setCatToDelete(c)}>
-                        Delete
-                      </Button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </Card>
+        {flash && (
+          <div className={`admin-flash ${flash.kind}`} role="status">
+            {flash.kind === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+            <span>{flash.message}</span>
           </div>
         )}
 
-        {tab === 'system' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-            <Card title="Backend" subtitle="API server status">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                {health?.backend.status === 'healthy' ? <CheckCircle size={16} color="var(--income-color)" /> : <XCircle size={16} color="var(--expense-color)" />}
-                <span style={{ fontSize: '13px', fontWeight: 600 }}>{health?.backend.status || 'unknown'}</span>
-              </div>
-              <div style={{ marginTop: '10px', fontSize: '12px', color: 'var(--text-dim)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                <span>Uptime</span><span style={{ textAlign: 'right' }}>{formatUptime(health?.backend.uptimeSeconds || 0)}</span>
-                <span>Env</span><span style={{ textAlign: 'right' }}>{health?.backend.env}</span>
-                <span>Node</span><span style={{ textAlign: 'right' }}>{health?.backend.nodeVersion}</span>
-              </div>
-            </Card>
-            <Card title="Database" subtitle="Connection & storage">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                {health?.database.connected ? <CheckCircle size={16} color="var(--income-color)" /> : <XCircle size={16} color="var(--expense-color)" />}
-                <span style={{ fontSize: '13px', fontWeight: 600 }}>{health?.database.connected ? 'Connected' : 'Disconnected'}</span>
-              </div>
-              <div style={{ marginTop: '10px', fontSize: '12px', color: 'var(--text-dim)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                <span>Type</span><span style={{ textAlign: 'right' }}>{health?.database.type}</span>
-                <span>File</span><span style={{ textAlign: 'right' }}>{health?.database.path || 'N/A'}</span>
-                <span>Size</span><span style={{ textAlign: 'right' }}>{health?.database.size || 'N/A'}</span>
-              </div>
-            </Card>
-            <Card title="API" subtitle="Health endpoint">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CheckCircle size={16} color="var(--income-color)" />
-                <span style={{ fontSize: '13px', fontWeight: 600 }}>{health?.api.status} (v{health?.api.version})</span>
-              </div>
-            </Card>
+        {error && (
+          <div className="admin-flash error" role="alert">
+            <AlertTriangle size={16} />
+            <span>{error}</span>
           </div>
         )}
 
-        {tab === 'ai' && (
-          <Card title="AI Management" subtitle="Configuration status (no external data sent beyond backend)">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
-              <div style={{ padding: '12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <Brain size={16} />
-                  <span style={{ fontWeight: 600 }}>Provider</span>
-                </div>
-                <div style={{ marginTop: '6px', fontSize: '13px' }}>{health?.ai.provider} / {health?.ai.model}</div>
-                <div style={{ marginTop: '4px', fontSize: '11px', color: 'var(--text-dim)' }}>{health?.ai.configured ? 'API key configured' : 'No API key - using mock/educational provider'}</div>
-              </div>
-              <div style={{ padding: '12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  {health?.ai.configured ? <CheckCircle size={16} color="var(--income-color)" /> : <AlertTriangle size={16} color="var(--warning-color, #b7791f)" />}
-                  <span style={{ fontWeight: 600 }}>Status</span>
-                </div>
-                <div style={{ marginTop: '6px', fontSize: '13px' }}>{health?.ai.configured ? 'Configured' : 'Configuration required'}</div>
-                {health?.ai.error && <div style={{ marginTop: '4px', fontSize: '11px', color: 'var(--expense-color)' }}>{health.ai.error}</div>}
-              </div>
-            </div>
-            <div style={{ marginTop: '12px', fontSize: '11px', color: 'var(--text-dim)' }}>
-              Only uses existing backend AI providers (Gemini/OpenAI) if keys are set. No new cloud providers added. Sensitive endpoints not exposed to browser.
-            </div>
-          </Card>
-        )}
-
-        {tab === 'audit' && (
-          <Card title="Security & Audit Logs" subtitle="Administrative events (schema-limited)">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                <FileText size={16} />
-                <span>No persistent audit log table found in current schema.</span>
-              </div>
-              <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>{audit?.note}</div>
-            </div>
-          </Card>
-        )}
-
-        {tab === 'feedback' && (
-          <Card title="Feedback & Issue Management" subtitle="Future enhancement">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                <MessageSquare size={16} />
-                <span>No feedback/issue subsystem exists.</span>
-              </div>
-              <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>{feedback?.note}</div>
-            </div>
-          </Card>
-        )}
+        {tabContent[tab]}
       </main>
 
-      <style>{`
-        .admin-mobile-menu { display: none; }
-        @media (max-width: 1100px) {
-          .admin-desktop-sidebar { display: none; }
-          .admin-mobile-menu { display: inline-flex; }
-        }
-        @media (max-width: 640px) {
-          table { font-size: 12px; }
-        }
-      `}</style>
-
-      {/* Modals */}
-      <Modal isOpen={isCatModalOpen} onClose={() => setIsCatModalOpen(false)} title="Create System Category">
-        <form onSubmit={handleCreateCategory} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {catError && <div style={{ padding: '10px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--expense-bg)', color: 'var(--expense-color)', fontSize: '12px' }}>{catError}</div>}
-          <Input label="Category Name" value={catName} onChange={(e) => setCatName(e.target.value)} required />
-          <select value={catType} onChange={(e) => setCatType(e.target.value as any)} style={{ padding: '8px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' }}>
-            <option value="expense">Expense</option>
-            <option value="income">Income</option>
-          </select>
-          <Input label="Icon (lucide)" value={catIcon} onChange={(e) => setCatIcon(e.target.value)} />
-          <Input label="Color" value={catColor} onChange={(e) => setCatColor(e.target.value)} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-            <Button variant="secondary" onClick={() => setIsCatModalOpen(false)}>Cancel</Button>
-            <Button variant="primary" type="submit" loading={catLoading}>Create</Button>
+      <Modal
+        isOpen={categoryModalOpen}
+        onClose={() => setCategoryModalOpen(false)}
+        title={editingCategory ? 'Edit Category' : 'Add Category'}
+      >
+        <form className="admin-form" onSubmit={saveCategory}>
+          <Input
+            label="Category name"
+            value={categoryName}
+            onChange={(event) => setCategoryName(event.target.value)}
+            placeholder="e.g. Utilities"
+            required
+          />
+          <div className="admin-form-grid">
+            <div className="admin-field">
+              <label htmlFor="admin-category-type">Type</label>
+              <select
+                id="admin-category-type"
+                value={categoryType}
+                onChange={(event) => setCategoryType(event.target.value as 'income' | 'expense')}
+                disabled={Boolean(editingCategory)}
+              >
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </div>
+            <Input
+              label="Icon"
+              value={categoryIcon}
+              onChange={(event) => setCategoryIcon(event.target.value)}
+              placeholder="Tag"
+              helperText="Examples: Utensils, Home, Tag"
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="admin-category-color">Color</label>
+            <div className="admin-color-row">
+              <input
+                id="admin-category-color"
+                type="color"
+                value={categoryColor}
+                onChange={(event) => setCategoryColor(event.target.value)}
+                style={{
+                  width: '42px',
+                  height: '34px',
+                  padding: '2px',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-input)',
+                  cursor: 'pointer',
+                }}
+              />
+              <Input
+                aria-label="Category color hex value"
+                value={categoryColor}
+                onChange={(event) => setCategoryColor(event.target.value)}
+              />
+              <span className="admin-color-swatch" style={{ background: categoryColor }} />
+            </div>
+          </div>
+          {categoryError && (
+            <div className="admin-inline-error" style={{ marginTop: 0 }}>
+              <AlertTriangle size={15} />
+              <span>{categoryError}</span>
+            </div>
+          )}
+          <div className="admin-form-actions">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setCategoryModalOpen(false)}
+              disabled={categorySaving}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" loading={categorySaving}>
+              {editingCategory ? 'Save changes' : 'Create category'}
+            </Button>
           </div>
         </form>
       </Modal>
 
-      <ConfirmDialog isOpen={!!userToPromote} onClose={() => setUserToPromote(null)} onConfirm={handlePromote} title="Promote User" message={`Promote ${userToPromote?.name} to administrator?`} confirmText="Promote" loading={actionLoading} />
-      <ConfirmDialog isOpen={!!userToDemote} onClose={() => setUserToDemote(null)} onConfirm={handleDemote} title="Demote User" message={`Demote ${userToDemote?.name} to regular user?`} confirmText="Demote" loading={actionLoading} />
-      <ConfirmDialog isOpen={!!userToDelete} onClose={() => setUserToDelete(null)} onConfirm={handleDeleteUser} title="Delete User" message={`Delete ${userToDelete?.name}? All related data will be removed.`} confirmText="Delete" danger loading={actionLoading} />
-      <ConfirmDialog isOpen={!!catToDelete} onClose={() => setCatToDelete(null)} onConfirm={handleDeleteCategory} title="Delete Category" message={`Delete ${catToDelete?.name}?`} confirmText="Delete" danger loading={catDeleteLoading} />
+      <ConfirmDialog
+        isOpen={Boolean(roleConfirm)}
+        onClose={() => setRoleConfirm(null)}
+        onConfirm={performRoleChange}
+        title={
+          roleConfirm?.action === 'promote'
+            ? 'Promote to administrator?'
+            : 'Remove administrator access?'
+        }
+        message={
+          roleConfirm
+            ? roleConfirm.action === 'promote'
+              ? `${roleConfirm.user.name} will be able to access the admin portal and manage system settings.`
+              : `${roleConfirm.user.name} will lose access to the admin portal.`
+            : ''
+        }
+        confirmText={roleConfirm?.action === 'promote' ? 'Promote' : 'Remove access'}
+        danger={roleConfirm?.action === 'demote'}
+        loading={loading}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteUserTarget)}
+        onClose={() => setDeleteUserTarget(null)}
+        onConfirm={performDeleteUser}
+        title="Delete user account?"
+        message={
+          deleteUserTarget
+            ? `${deleteUserTarget.name}'s account and personal financial data will be permanently deleted. This cannot be undone.`
+            : ''
+        }
+        confirmText="Delete account"
+        loading={loading}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteCategoryTarget)}
+        onClose={() => setDeleteCategoryTarget(null)}
+        onConfirm={performDeleteCategory}
+        title="Delete category?"
+        message={
+          deleteCategoryTarget
+            ? `${deleteCategoryTarget.name} will be removed from the shared system categories. Categories still used by transactions may not be deletable.`
+            : ''
+        }
+        confirmText="Delete category"
+        loading={loading}
+      />
     </div>
   );
 };

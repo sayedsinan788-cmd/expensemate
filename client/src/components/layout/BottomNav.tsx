@@ -24,6 +24,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onOpenAddModal,
   onOpenMore,
 }) => {
+  if (currentPage === 'admin') {
+    return null;
+  }
+
   const leftItems: Item[] = [
     { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
     { id: 'transactions', label: 'History', icon: ArrowLeftRight },

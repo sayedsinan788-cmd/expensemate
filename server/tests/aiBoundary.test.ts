@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { MockFinancialProvider } from '../src/ai/providers/mockProvider';
 import { FINANCIAL_ASSISTANT_SYSTEM_INSTRUCTION } from '../src/ai/prompts/financialPrompts';
+import { GeminiProvider } from '../src/ai/providers/geminiProvider';
+import { AIProviderError } from '../src/ai/providers/aiProvider';
 
 describe('AI Isolation Boundary & Security Verification', () => {
   it('system prompt includes strict financial data isolation instructions', () => {
@@ -24,5 +26,13 @@ describe('AI Isolation Boundary & Security Verification', () => {
     expect((provider as any).getTransactions).toBeUndefined();
     expect((provider as any).getDatabase).toBeUndefined();
     expect((provider as any).getBudgets).toBeUndefined();
+  });
+
+  it('Gemini provider requires a server-side API key and never reads financial data', () => {
+    expect(() => new GeminiProvider('')).toThrow(AIProviderError);
+    expect(() => new GeminiProvider('   ')).toThrow(AIProviderError);
+
+    const provider = new GeminiProvider('test-key');
+    expect((provider as any).getTransactions).toBeUndefined();
   });
 });

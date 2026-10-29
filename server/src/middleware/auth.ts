@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { config } from '../config';
+import { queryOne } from '../config/database';
 import { sendError } from '../utils/response';
 
 export interface AuthenticatedUser {
@@ -42,9 +43,14 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
     return sendError(res, 'UNAUTHORIZED', 'Authentication required.', 401);
   }
 
-  if (req.user.role !== 'admin') {
+  // The JWT may outlive a role change or account deletion. Check the current
+  // role in the database so demoted/deleted accounts cannot keep admin access
+  // with an old token.
+  const current = queryOne<{ role: string }>('SELECT role FROM users WHERE id = ?', [req.user.id]);
+  if (!current || current.role !== 'admin') {
     return sendError(res, 'FORBIDDEN', 'Access restricted to administrators only.', 403);
   }
 
+  req.user.role = 'admin';
   next();
 }

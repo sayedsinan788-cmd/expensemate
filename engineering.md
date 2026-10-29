@@ -426,14 +426,15 @@ NODE_ENV=development
 PORT=4000
 DATABASE_URL=
 SESSION_SECRET=
-AI_PROVIDER=gemini
-AI_API_KEY=
-AI_MODEL=
+GEMINI_API_KEY=your_key_here
+AI_MODEL=gemini-flash-latest
+# AI_PROVIDER=openai
+# AI_API_KEY=legacy_key_if_not_using_GEMINI_API_KEY
 CLIENT_ORIGIN=http://localhost:5173
 ```
 
 The exact database variables should match the chosen driver or ORM.
-Never place `AI_API_KEY`, database passwords, or session secrets in
+Never place `GEMINI_API_KEY`, `AI_API_KEY`, database passwords, or session secrets in
 frontend-exposed variables. Do not commit actual values.
 
 ## 10. Error Handling

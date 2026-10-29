@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { initDatabase } from '../src/config/database';
 import { runSeeds } from '../src/database/seed';
 import { authService } from '../src/services/authService';
-import { userRepository } from '../repositories/userRepository';
+import { userRepository } from '../src/repositories/userRepository';
 import { requireAdmin } from '../src/middleware/auth';
 
 describe('Auth & Signup Experience Tests', () => {
@@ -163,18 +163,21 @@ describe('Auth & Signup Experience Tests', () => {
     ).rejects.toThrow('Invalid email or password');
   });
 
-  it('middleware requireAdmin blocks non-admin users (403 Forbidden)', () => {
+  it('middleware requireAdmin blocks stale admin tokens for non-admin accounts', () => {
+    const demo = userRepository.findByEmail('demo@expensemate.com');
+    expect(demo).not.toBeNull();
+
     let statusSent = 0;
     let jsonSent: any = null;
     let nextCalled = false;
 
     const mockReq: any = {
       user: {
-        id: 1,
-        email: 'user@example.com',
-        name: 'Normal User',
-        role: 'user',
-        currency: '₹',
+        id: demo!.id,
+        email: demo!.email,
+        name: demo!.name,
+        role: 'admin',
+        currency: demo!.currency,
       },
     };
 
@@ -200,25 +203,69 @@ describe('Auth & Signup Experience Tests', () => {
     expect(jsonSent.error.code).toBe('FORBIDDEN');
   });
 
-  it('middleware requireAdmin allows admin users', () => {
+  it('middleware requireAdmin allows current admin accounts', () => {
+    const admin = userRepository.findByEmail('admin@expensemate.com');
+    expect(admin).not.toBeNull();
+
     let nextCalled = false;
 
     const mockReq: any = {
       user: {
-        id: 99,
-        email: 'admin@example.com',
-        name: 'Admin User',
+        id: admin!.id,
+        email: admin!.email,
+        name: admin!.name,
         role: 'admin',
-        currency: '₹',
+        currency: admin!.currency,
       },
     };
 
-    const mockRes: any = {};
+    const mockRes: any = {
+      status() {
+        return this;
+      },
+      json() {
+        return this;
+      },
+    };
     const mockNext = () => {
       nextCalled = true;
     };
 
     requireAdmin(mockReq, mockRes, mockNext);
     expect(nextCalled).toBe(true);
+  });
+
+  it('middleware requireAdmin blocks deleted accounts with valid admin tokens', () => {
+    let statusSent = 0;
+    let nextCalled = false;
+
+    const mockReq: any = {
+      user: {
+        id: 999999,
+        email: 'deleted@example.com',
+        name: 'Deleted Admin',
+        role: 'admin',
+        currency: '₹',
+      },
+    };
+
+    const mockRes: any = {
+      status(s: number) {
+        statusSent = s;
+        return this;
+      },
+      json() {
+        return this;
+      },
+    };
+
+    const mockNext = () => {
+      nextCalled = true;
+    };
+
+    requireAdmin(mockReq, mockRes, mockNext);
+
+    expect(nextCalled).toBe(false);
+    expect(statusSent).toBe(403);
   });
 });

@@ -1,9 +1,9 @@
-import { AIProvider } from './aiProvider';
+import { AIProvider, AIChatTurn } from './aiProvider';
 
 export class MockFinancialProvider implements AIProvider {
   name = 'ExpenseMate Educational Assistant (Local Demo)';
 
-  async generateReply(message: string): Promise<string> {
+  async generateReply(message: string, _history: AIChatTurn[] = []): Promise<string> {
     const lower = message.toLowerCase();
 
     // Educational budgeting advice

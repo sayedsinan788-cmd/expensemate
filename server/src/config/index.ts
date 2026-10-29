@@ -1,7 +1,11 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
+// Load server/.env first (local development), then fall back to the project-root
+// .env and the current working directory. Existing variables are never
+// overwritten, so deployment-provided secrets always win.
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 dotenv.config(); // fallback
 
 function parseList(value: string | undefined): string[] {
@@ -42,8 +46,14 @@ export const config = {
   jwtExpiresIn: '7d',
   databaseUrl: process.env.DATABASE_URL || (process.env.VERCEL ? '/tmp/expensemate.db' : 'expensemate.db'),
   aiProvider: (process.env.AI_PROVIDER || 'gemini').toLowerCase(),
+  // GEMINI_API_KEY is the supported variable. AI_API_KEY is kept as a fallback
+  // for existing deployments that used the older name; both stay server-only.
+  geminiApiKey: process.env.GEMINI_API_KEY || process.env.AI_API_KEY || '',
   aiApiKey: process.env.AI_API_KEY || '',
-  aiModel: process.env.AI_MODEL || (process.env.AI_PROVIDER === 'openai' ? 'gpt-4o-mini' : 'gemini-1.5-flash'),
+  aiModel:
+    process.env.AI_MODEL ||
+    (process.env.AI_PROVIDER === 'openai' ? 'gpt-4o-mini' : 'gemini-flash-latest'),
+  aiTimeoutMs: Math.max(5000, parseInt(process.env.AI_TIMEOUT_MS || '30000', 10) || 30000),
   // Comma-separated list of allowed browser origins. Capacitor native WebView
   // origins (https://localhost, capacitor://localhost) are always allowed too.
   clientOrigins,

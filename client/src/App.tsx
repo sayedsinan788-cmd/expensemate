@@ -13,7 +13,7 @@ import { AIAssistantPage } from './pages/ai-assistant/AIAssistantPage';
 import { DetectedExpensesPage } from './pages/detected-expenses/DetectedExpensesPage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { SettingsPage } from './pages/settings/SettingsPage';
-import { AdminPage } from './pages/admin/AdminPage';
+import { AdminPage, type AdminTab } from './pages/admin/AdminPage';
 import { AppLayout } from './components/layout/AppLayout';
 import { TransactionModal } from './pages/transactions/TransactionModal';
 
@@ -21,6 +21,7 @@ function AppContent() {
   const { user, isAuthenticated, loading } = useAuth();
   const { dataVersion } = useSync();
   const [currentPage, setCurrentPage] = useState<string>('dashboard');
+  const [adminTab, setAdminTab] = useState<AdminTab>('overview');
   const [showAuth, setShowAuth] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -138,6 +139,18 @@ function AppContent() {
     );
   }
 
+  const handleNavigate = (page: string) => {
+    if (page.startsWith('admin:')) {
+      const tab = page.replace('admin:', '') as AdminTab;
+      setAdminTab(tab);
+      setCurrentPage('admin');
+    } else if (page === 'admin') {
+      setCurrentPage('admin');
+    } else {
+      setCurrentPage(page);
+    }
+  };
+
   // Render current authenticated page
   const renderCurrentPage = () => {
     switch (currentPage) {
@@ -145,7 +158,7 @@ function AppContent() {
         return (
           <DashboardPage
             key={refreshTrigger}
-            onNavigate={setCurrentPage}
+            onNavigate={handleNavigate}
             onOpenAddModal={() => setIsQuickAddOpen(true)}
           />
         );
@@ -166,12 +179,12 @@ function AppContent() {
       case 'settings':
         return <SettingsPage />;
       case 'admin':
-        return <AdminPage />;
+        return <AdminPage activeTab={adminTab} onTabChange={setAdminTab} />;
       default:
         return (
           <DashboardPage
             key={refreshTrigger}
-            onNavigate={setCurrentPage}
+            onNavigate={handleNavigate}
             onOpenAddModal={() => setIsQuickAddOpen(true)}
           />
         );
@@ -181,8 +194,10 @@ function AppContent() {
   return (
     <AppLayout
       currentPage={currentPage}
-      onNavigate={setCurrentPage}
+      onNavigate={handleNavigate}
       onOpenAddModal={() => setIsQuickAddOpen(true)}
+      adminTab={adminTab}
+      onAdminTabChange={(tab) => setAdminTab(tab as AdminTab)}
     >
       {renderCurrentPage()}
 

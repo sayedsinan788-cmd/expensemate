@@ -54,14 +54,20 @@ NODE_ENV=development
 PORT=4000
 DATABASE_URL=expansemate.db
 JWT_SECRET=change_this_to_a_long_random_secret
-AI_PROVIDER=gemini        # or "openai"
-AI_API_KEY=               # your Gemini or OpenAI API key
-AI_MODEL=gemini-1.5-flash # or "gpt-4o-mini" for OpenAI
+GEMINI_API_KEY=           # server-side only; get from https://aistudio.google.com/apikey
+AI_MODEL=gemini-flash-latest  # optional override
+AI_TIMEOUT_MS=30000       # optional upstream request timeout
+# AI_PROVIDER=openai
+# AI_API_KEY=              # legacy fallback if not using GEMINI_API_KEY
+# ADMIN_EMAIL=admin@example.com        # optional deployment administrator
+# ADMIN_PASSWORD=strong_unique_password # never reset automatically on restart
 CLIENT_ORIGIN=http://localhost:5173
 CLIENT_APP_URL=http://localhost:5173   # base URL for password reset links
 ```
 
-> **Note:** If `AI_API_KEY` is left empty, the server automatically uses a built-in mock provider that returns safe canned responses — useful for development without an API key.
+> **Note:** The assistant returns `503 AI_NOT_CONFIGURED` when no key is set. For offline demos or tests, set `AI_PROVIDER=mock` to use the built-in canned-response provider.
+
+> **Note:** When `ADMIN_EMAIL` and `ADMIN_PASSWORD` are both set, the server ensures that administrator account exists at startup. On repeated starts the stored password is verified but never overwritten.
 
 > **Note:** Password reset emails use an [Ethereal](https://ethereal.email) test inbox unless SMTP credentials are configured. See [SMTP configuration](#smtp-configuration).
 
@@ -220,10 +226,10 @@ All endpoints are prefixed with `/api/v1`. Authenticated endpoints require `Auth
 
 The assistant is strictly isolated from the financial database:
 
-- Only the user's **explicitly typed message** is forwarded to the AI provider.
+- Only the user's **explicitly typed chat messages** are forwarded to the AI provider — the current message plus a bounded window of earlier turns from the same conversation.
 - No transaction history, account balances, budgets, savings goals, or profile data is automatically attached.
 - The AI provider API key is kept server-side and is never exposed to the client.
-- If no API key is configured, a built-in mock provider is used automatically.
+- If no key is configured the assistant returns `503 AI_NOT_CONFIGURED`; set `AI_PROVIDER=mock` for offline demos.
 
 ---
 

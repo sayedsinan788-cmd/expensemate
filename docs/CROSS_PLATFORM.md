@@ -201,7 +201,7 @@ Server (`server/.env`, see `.env.example`):
 | `JWT_SECRET` | Token signing secret — set a long random value in production |
 | `CLIENT_ORIGIN` | Comma-separated allowed CORS origins (production) |
 | `SERVE_CLIENT` | `true` to serve `client/dist` from the API origin |
-| `AI_PROVIDER` / `AI_API_KEY` / `AI_MODEL` | AI backend (mock used if key empty) |
+| `GEMINI_API_KEY` (preferred), `AI_API_KEY` (fallback), `AI_MODEL`, `AI_TIMEOUT_MS` | AI backend (returns 503 if no key configured) |
 
 Client (`client/.env.local`, see `client/.env.example`):
 

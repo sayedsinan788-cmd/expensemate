@@ -20,9 +20,9 @@
         generateValue: true
       - key: SESSION_SECRET
         generateValue: true
-      - key: AI_PROVIDER
-        value: gemini
-      - key: AI_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
       - key: AI_MODEL
-        value: gemini-1.5-flash
+        value: gemini-flash-latest
+      - key: AI_TIMEOUT_MS
+        value: 30000

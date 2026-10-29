@@ -121,6 +121,10 @@ export const categoryRepository = {
   },
 
   findAllAdmin(): CategoryEntity[] {
-    return query<CategoryEntity>('SELECT * FROM categories ORDER BY is_default DESC, name ASC');
+    // Administrators only need the shared system categories. User-created
+    // categories stay private and are never exposed through the admin portal.
+    return query<CategoryEntity>(
+      'SELECT * FROM categories WHERE is_default = 1 ORDER BY type ASC, name ASC'
+    );
   },
 };

@@ -17,6 +17,7 @@ router.patch('/categories/:id', adminController.updateCategory);
 router.delete('/categories/:id', adminController.deleteCategory);
 router.get('/stats', adminController.getStats);
 router.get('/system/health', adminController.getSystemHealth);
+router.post('/ai/test', adminController.testAIConnection);
 router.post('/backup/create', adminController.createBackup);
 router.get('/audit-logs', adminController.getAuditLogs);
 router.get('/feedback', adminController.getFeedback);

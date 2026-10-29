@@ -1,10 +1,113 @@
 import bcrypt from 'bcryptjs';
-import { initDatabase, queryOne, query, execute } from '../config/database';
+import { initDatabase, getActiveDbPath, queryOne, execute } from '../config/database';
 import { runMigrations } from './migrate';
+import { logger } from '../utils/logger';
+
+const DEFAULT_ADMIN_EMAIL = 'admin@expensemate.com';
+const DEFAULT_ADMIN_PASSWORD = 'Admin@123';
+const DEFAULT_ADMIN_NAME = 'System Administrator';
+
+interface AdminSeedResult {
+  email: string;
+  created: boolean;
+  roleVerified: boolean;
+  passwordVerified: boolean;
+}
+
+/**
+ * Reads the deployment-configured administrator credentials. Both variables
+ * must be present together; a half-configured pair is never used to create an
+ * account. Values are never logged.
+ */
+function getConfiguredAdmin(): { email: string; password: string } | null {
+  const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || '';
+
+  if (!email && !password) return null;
+
+  if (!email || !password) {
+    logger.warn(
+      '[admin-seed] ADMIN_EMAIL and ADMIN_PASSWORD must both be set; configured administrator seed skipped.'
+    );
+    return null;
+  }
+
+  return { email, password };
+}
+
+/**
+ * Creates the administrator account when it is missing and verifies its role
+ * and password hash when it already exists.
+ *
+ * Existing credentials are never overwritten: repeated initialization cannot
+ * reset a password that an operator changed through the app. An existing
+ * non-admin account is only promoted after the configured password is verified
+ * against its stored hash, so administrator access is never granted from an
+ * email address alone.
+ */
+export function ensureAdminAccount(target: {
+  email: string;
+  password: string;
+  name: string;
+}): AdminSeedResult {
+  const email = target.email.trim().toLowerCase();
+  const existing = queryOne<{ id: number; role: string; password_hash: string }>(
+    'SELECT id, role, password_hash FROM users WHERE lower(email) = ?',
+    [email]
+  );
+
+  if (!existing) {
+    const password_hash = bcrypt.hashSync(target.password, bcrypt.genSaltSync(10));
+    execute(
+      'INSERT INTO users (name, email, password_hash, role, currency) VALUES (?, ?, ?, ?, ?)',
+      [target.name, email, password_hash, 'admin', '₹']
+    );
+    logger.info('[admin-seed] Administrator account created.', { role: 'admin' });
+    logger.info('[admin-seed] Administrator role verified.', { role: 'admin' });
+    logger.info('[admin-seed] Administrator password hash verification passed.');
+    return { email, created: true, roleVerified: true, passwordVerified: true };
+  }
+
+  const passwordVerified = bcrypt.compareSync(target.password, existing.password_hash);
+  let roleVerified = existing.role === 'admin';
+
+  if (!roleVerified && passwordVerified) {
+    execute(
+      "UPDATE users SET role = 'admin', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [existing.id]
+    );
+    roleVerified = true;
+    logger.info('[admin-seed] Administrator role granted to existing account after password verification.', {
+      role: 'admin',
+    });
+  }
+
+  logger.info(
+    `[admin-seed] Administrator account found (created=false, role=${roleVerified ? 'admin' : 'not-admin'}).`
+  );
+  logger.info(
+    `[admin-seed] Administrator password hash verification ${passwordVerified ? 'passed' : 'failed'}.`
+  );
+
+  if (!roleVerified) {
+    logger.warn(
+      '[admin-seed] Administrator role verification failed; the existing account was left unchanged.',
+      { role: existing.role }
+    );
+  } else if (!passwordVerified) {
+    logger.warn(
+      '[admin-seed] Stored password does not match ADMIN_PASSWORD; existing credentials were left unchanged.'
+    );
+  }
+
+  return { email, created: false, roleVerified, passwordVerified };
+}
 
 export async function runSeeds(): Promise<void> {
   await initDatabase();
+  logger.info('Database initialization completed.', { path: getActiveDbPath() });
   await runMigrations();
+  logger.info('Database migrations completed.');
 
   console.log('Seeding initial data...');
 
@@ -46,16 +149,34 @@ export async function runSeeds(): Promise<void> {
 
   // 2. Seed Admin and Demo User
   const salt = bcrypt.genSaltSync(10);
-  const adminHash = bcrypt.hashSync('Admin@123', salt);
   const demoHash = bcrypt.hashSync('Demo@123', salt);
 
-  const existingAdmin = queryOne('SELECT id FROM users WHERE email = ?', ['admin@expensemate.com']);
-  if (!existingAdmin) {
-    execute(
-      'INSERT INTO users (name, email, password_hash, role, currency) VALUES (?, ?, ?, ?, ?)',
-      ['System Administrator', 'admin@expensemate.com', adminHash, 'admin', '₹']
-    );
+  // Deployment-configured administrator (ADMIN_EMAIL / ADMIN_PASSWORD). On a
+  // fresh database this is the account operators sign in with; on an existing
+  // database its credentials are verified but never overwritten.
+  const configuredAdmin = getConfiguredAdmin();
+  if (configuredAdmin) {
+    ensureAdminAccount({
+      email: configuredAdmin.email,
+      password: configuredAdmin.password,
+      name: 'Administrator',
+    });
   }
+
+  // Keep the built-in demo administrator available for local/demo use. Skip it
+  // when the configured administrator uses the same address so the two seed
+  // paths cannot conflict.
+  if (!configuredAdmin || configuredAdmin.email !== DEFAULT_ADMIN_EMAIL) {
+    ensureAdminAccount({
+      email: DEFAULT_ADMIN_EMAIL,
+      password: DEFAULT_ADMIN_PASSWORD,
+      name: DEFAULT_ADMIN_NAME,
+    });
+  }
+
+  logger.info('[admin-seed] Administrator seeding completed.', {
+    configuredAdmin: Boolean(configuredAdmin),
+  });
 
   let demoUser = queryOne<{ id: number }>('SELECT id FROM users WHERE email = ?', ['demo@expensemate.com']);
   if (!demoUser) {

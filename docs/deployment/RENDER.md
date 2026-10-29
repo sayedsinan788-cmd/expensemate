@@ -19,9 +19,9 @@ pm run start
 - SESSION_SECRET=<strong random>
 - CLIENT_ORIGIN=https://<your-app>.onrender.com
 - SERVE_CLIENT=true
-- AI_PROVIDER=gemini (optional)
-- AI_API_KEY= (optional)
-- AI_MODEL=gemini-1.5-flash (optional)
+- GEMINI_API_KEY=<your Gemini key>
+- AI_MODEL=gemini-flash-latest (optional)
+- AI_TIMEOUT_MS=30000 (optional)
 
 ## Steps
 1. Push to GitHub (already done).

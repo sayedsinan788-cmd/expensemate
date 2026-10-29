@@ -6,6 +6,7 @@ import { categoryRepository } from '../repositories/categoryRepository';
 import { getActiveDbPath, getDatabase, persistDatabase, queryOne } from '../config/database';
 import { config } from '../config';
 import { getAIProvider } from '../ai/providers';
+import { AIProviderError } from '../ai/providers/aiProvider';
 import { sendSuccess, sendError } from '../utils/response';
 import { logger } from '../utils/logger';
 
@@ -144,7 +145,6 @@ export const adminController = {
         try {
           const db = getDatabase();
           db.run('UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', ['admin', targetUserId]);
-          const { persistDatabase } = require('../config/database');
           persistDatabase();
         } catch (e: any) {
           return sendError(res, 'INTERNAL_ERROR', e.message || 'Failed to update role', 500);
@@ -157,7 +157,6 @@ export const adminController = {
         try {
           const db = getDatabase();
           db.run('UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', ['user', targetUserId]);
-          const { persistDatabase } = require('../config/database');
           persistDatabase();
         } catch (e: any) {
           return sendError(res, 'INTERNAL_ERROR', e.message || 'Failed to update role', 500);
@@ -301,17 +300,27 @@ export const adminController = {
         /* ignore */
       }
 
-      let aiStatus: any = { configured: false, provider: config.aiProvider, model: config.aiModel };
+      const aiKey = config.aiProvider === 'openai' ? config.aiApiKey : config.geminiApiKey;
+      const hasKey = Boolean(aiKey && aiKey.trim());
+      let aiStatus: any = {
+        configured: config.aiProvider === 'mock' || hasKey,
+        provider: config.aiProvider,
+        model: config.aiModel,
+        hasKey,
+      };
       try {
-        const provider = getAIProvider();
+        getAIProvider();
+      } catch (e: any) {
         aiStatus = {
-          configured: !!(config.aiApiKey && config.aiApiKey.trim()),
+          configured: false,
           provider: config.aiProvider,
           model: config.aiModel,
-          hasKey: !!(config.aiApiKey && config.aiApiKey.trim()),
+          hasKey,
+          error:
+            e instanceof AIProviderError
+              ? e.message
+              : 'The AI provider is not available with the current server configuration.',
         };
-      } catch (e: any) {
-        aiStatus = { configured: false, provider: config.aiProvider, model: config.aiModel, error: e.message };
       }
 
       return sendSuccess(res, {
@@ -325,6 +334,40 @@ export const adminController = {
     } catch (err: any) {
       logger.error('Admin getSystemHealth failed:', err);
       return sendError(res, 'INTERNAL_ERROR', 'Failed to load system health', 500);
+    }
+  },
+
+  async testAIConnection(req: Request, res: Response) {
+    const startedAt = Date.now();
+    try {
+      const provider = getAIProvider();
+      await provider.generateReply('Reply with the single word OK.');
+      return sendSuccess(res, {
+        connected: true,
+        provider: provider.name,
+        model: config.aiModel,
+        latencyMs: Date.now() - startedAt,
+      });
+    } catch (err: any) {
+      if (err instanceof AIProviderError) {
+        return sendSuccess(res, {
+          connected: false,
+          provider: config.aiProvider,
+          model: config.aiModel,
+          code: err.code,
+          message: err.message,
+          latencyMs: Date.now() - startedAt,
+        });
+      }
+      logger.error('Admin testAIConnection failed:', err);
+      return sendSuccess(res, {
+        connected: false,
+        provider: config.aiProvider,
+        model: config.aiModel,
+        code: 'AI_UNAVAILABLE',
+        message: 'The AI service could not be reached. Check the server configuration.',
+        latencyMs: Date.now() - startedAt,
+      });
     }
   },
 

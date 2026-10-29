@@ -20,6 +20,8 @@ interface RequestMeta {
   invalidateAll?: boolean;
   /** Queue this write for replay when the network is unavailable. */
   queue?: QueueMeta;
+  /** Abort the request after this many milliseconds. */
+  timeoutMs?: number;
 }
 
 /**
@@ -49,11 +51,16 @@ async function request<T = any>(
   }
 
   const key = cacheKey(method, endpoint);
+  const controller = meta.timeoutMs && !options.signal ? new AbortController() : null;
+  const timeoutId = controller
+    ? setTimeout(() => controller.abort(), meta.timeoutMs)
+    : undefined;
 
   try {
     const response = await fetch(apiUrl(endpoint), {
       ...options,
       headers,
+      ...(controller ? { signal: controller.signal } : {}),
     });
 
     const data = await response.json().catch(() => ({}));
@@ -75,6 +82,16 @@ async function request<T = any>(
     return result as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
+
+    const isAbort =
+      (typeof DOMException !== 'undefined' &&
+        err instanceof DOMException &&
+        err.name === 'AbortError') ||
+      (typeof err === 'object' && err !== null && (err as any).name === 'AbortError');
+
+    if (isAbort) {
+      throw new ApiError('The request timed out. Please try again.', 'REQUEST_TIMEOUT', 0);
+    }
 
     // Anything reaching here is a connectivity failure (fetch rejected).
     if (method === 'GET') {
@@ -102,6 +119,8 @@ async function request<T = any>(
     }
 
     throw new OfflineError();
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
 }
 
@@ -374,7 +393,11 @@ export const api = {
 
   ai: {
     chat: (payload: { message: string; sessionId?: number }) =>
-      request('/ai/chat', { method: 'POST', body: JSON.stringify(payload) }),
+      request(
+        '/ai/chat',
+        { method: 'POST', body: JSON.stringify(payload) },
+        { timeoutMs: 45_000 }
+      ),
     listSessions: () => request('/ai/sessions', {}, { cache: true }),
     getSessionMessages: (sessionId: number) => request(`/ai/sessions/${sessionId}/messages`, {}, { cache: true }),
     deleteSession: (sessionId: number) => request(`/ai/sessions/${sessionId}`, { method: 'DELETE' }),
@@ -445,6 +468,7 @@ export const api = {
     deleteCategory: (id: number) => request('/admin/categories/' + id, { method: 'DELETE' }, { invalidateAll: true }),
     getStats: () => request('/admin/stats', {}, { cache: true }),
     getSystemHealth: () => request('/admin/system/health', {}, { cache: false }),
+    testAIConnection: () => request('/admin/ai/test', { method: 'POST' }, { cache: false }),
     createBackup: async () => {
       const token = getToken();
       const headers: Record<string, string> = {};

@@ -9,6 +9,8 @@ export interface AppLayoutProps {
   currentPage: string;
   onNavigate: (page: string) => void;
   onOpenAddModal: () => void;
+  adminTab?: string;
+  onAdminTabChange?: (tab: string) => void;
   children: React.ReactNode;
 }
 
@@ -16,6 +18,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   currentPage,
   onNavigate,
   onOpenAddModal,
+  adminTab,
+  onAdminTabChange,
   children,
 }) => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -28,6 +32,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           currentPage={currentPage}
           onNavigate={onNavigate}
           onOpenAddModal={onOpenAddModal}
+          adminTab={adminTab}
+          onAdminTabChange={onAdminTabChange}
         />
       </div>
 
@@ -37,6 +43,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         onClose={() => setMobileNavOpen(false)}
         currentPage={currentPage}
         onNavigate={onNavigate}
+        adminTab={adminTab}
+        onAdminTabChange={onAdminTabChange}
       />
 
       {/* Mobile Bottom Navigation */}
@@ -63,6 +71,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           onOpenMobileMenu={() => setMobileNavOpen(true)}
           onOpenAddModal={onOpenAddModal}
           onNavigate={onNavigate}
+          adminTab={adminTab}
         />
 
         <main className="app-main" style={{ flex: 1, padding: '28px', maxWidth: '1440px', width: '100%', margin: '0 auto' }}>

@@ -9,17 +9,35 @@ export interface NavbarProps {
   onOpenMobileMenu: () => void;
   onOpenAddModal: () => void;
   onNavigate: (page: string) => void;
+  adminTab?: string;
 }
+
+const ADMIN_TAB_TITLES: Record<string, string> = {
+  overview: 'Overview',
+  users: 'User Management',
+  categories: 'Categories',
+  ai: 'AI Configuration',
+  system: 'System Health',
+  audit: 'Security & Audit Logs',
+  settings: 'Settings',
+};
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentPage,
   onOpenMobileMenu,
   onOpenAddModal,
   onNavigate,
+  adminTab = 'overview',
 }) => {
   const { user } = useAuth();
+  const isAdminView = currentPage === 'admin';
 
   const getPageTitle = (page: string, isMobile = false) => {
+    if (page === 'admin') {
+      const subTitle = ADMIN_TAB_TITLES[adminTab] || 'Overview';
+      return isMobile ? `Admin • ${subTitle}` : `Admin Portal • ${subTitle}`;
+    }
+
     if (isMobile) {
       const mobileTitles: Record<string, string> = {
         dashboard: 'Overview',
@@ -31,7 +49,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         'ai-assistant': 'AI Advisor',
         profile: 'Profile',
         settings: 'Settings',
-        admin: 'Admin',
       };
       return mobileTitles[page] || 'ExpenseMate';
     }
@@ -46,7 +63,6 @@ export const Navbar: React.FC<NavbarProps> = ({
       'ai-assistant': 'AI Financial Assistant',
       profile: 'Account Profile',
       settings: 'System & Security Settings',
-      admin: 'Administration Management',
     };
     return titles[page] || 'ExpenseMate';
   };
@@ -124,7 +140,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               marginTop: '1px',
             }}
           >
-            Welcome back, {user?.name || 'Explorer'}
+            {isAdminView
+              ? `Administrator Session • ${user?.name || 'Admin'}`
+              : `Welcome back, ${user?.name || 'Explorer'}`}
           </span>
         </div>
       </div>
@@ -133,41 +151,45 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
         <SyncIndicator />
 
-        <Button
-          variant="ai"
-          size="sm"
-          icon={<Bot size={15} />}
-          onClick={() => onNavigate('ai-assistant')}
-          className="desktop-ai-btn hide-on-mobile"
-        >
-          Ask AI
-        </Button>
+        {!isAdminView && (
+          <>
+            <Button
+              variant="ai"
+              size="sm"
+              icon={<Bot size={15} />}
+              onClick={() => onNavigate('ai-assistant')}
+              className="desktop-ai-btn hide-on-mobile"
+            >
+              Ask AI
+            </Button>
 
-        {/* Desktop Add Button */}
-        <div className="hide-on-mobile">
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Plus size={16} />}
-            onClick={onOpenAddModal}
-          >
-            Add Transaction
-          </Button>
-        </div>
+            {/* Desktop Add Button */}
+            <div className="hide-on-mobile">
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<Plus size={16} />}
+                onClick={onOpenAddModal}
+              >
+                Add Transaction
+              </Button>
+            </div>
 
-        {/* Mobile Compact Add Button */}
-        <div className="show-on-mobile" style={{ display: 'none' }}>
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Plus size={16} />}
-            onClick={onOpenAddModal}
-            aria-label="Add Transaction"
-            style={{ padding: '6px 10px', height: '34px' }}
-          >
-            Add
-          </Button>
-        </div>
+            {/* Mobile Compact Add Button */}
+            <div className="show-on-mobile" style={{ display: 'none' }}>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<Plus size={16} />}
+                onClick={onOpenAddModal}
+                aria-label="Add Transaction"
+                style={{ padding: '6px 10px', height: '34px' }}
+              >
+                Add
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </header>
   );

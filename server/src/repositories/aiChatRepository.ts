@@ -23,6 +23,13 @@ export const aiChatRepository = {
     );
   },
 
+  findSessionById(sessionId: number, userId: number): ChatSessionEntity | null {
+    return queryOne<ChatSessionEntity>(
+      'SELECT * FROM ai_chat_sessions WHERE id = ? AND user_id = ?',
+      [sessionId, userId]
+    );
+  },
+
   createSession(userId: number, title = 'Financial Chat'): ChatSessionEntity {
     const res = execute(
       'INSERT INTO ai_chat_sessions (user_id, title) VALUES (?, ?)',
@@ -43,6 +50,31 @@ export const aiChatRepository = {
     return query<ChatMessageEntity>(
       'SELECT * FROM ai_chat_messages WHERE session_id = ? ORDER BY id ASC',
       [sessionId]
+    );
+  },
+
+  /**
+   * Returns the most recent messages for one owned session in chronological
+   * order. This is the only history ever sent back to the AI provider, and it
+   * contains only text the user typed into this chat (plus assistant replies).
+   */
+  findRecentMessagesBySession(
+    sessionId: number,
+    userId: number,
+    limit = 12
+  ): ChatMessageEntity[] {
+    const session = this.findSessionById(sessionId, userId);
+    if (!session) return [];
+
+    const safeLimit = Math.min(50, Math.max(1, Math.floor(limit)));
+    return query<ChatMessageEntity>(
+      `SELECT * FROM (
+         SELECT * FROM ai_chat_messages
+         WHERE session_id = ?
+         ORDER BY id DESC
+         LIMIT ?
+       ) ORDER BY id ASC`,
+      [sessionId, safeLimit]
     );
   },
 
