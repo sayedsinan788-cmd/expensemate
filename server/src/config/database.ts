@@ -70,9 +70,16 @@ export async function initDatabase(): Promise<Database> {
   } else {
     // Check if an existing database file exists in project to initialize from
     const localDbPath = path.resolve(PROJECT_ROOT, 'expensemate.db');
-    if (fs.existsSync(localDbPath)) {
+    const serverDbPath = path.resolve(PROJECT_ROOT, 'server/expensemate.db');
+    const candidate = fs.existsSync(localDbPath)
+      ? localDbPath
+      : fs.existsSync(serverDbPath)
+      ? serverDbPath
+      : null;
+
+    if (candidate) {
       try {
-        const fileBuffer = fs.readFileSync(localDbPath);
+        const fileBuffer = fs.readFileSync(candidate);
         dbInstance = new SQL.Database(fileBuffer);
         persistDatabase();
       } catch {
@@ -115,6 +122,16 @@ export function persistDatabase(): void {
     applyConnectionPragmas();
     const buffer = Buffer.from(data);
     fs.writeFileSync(activeDbPath, buffer);
+
+    // Keep server/expensemate.db in sync if root is active, or vice-versa
+    const serverDbPath = path.resolve(PROJECT_ROOT, 'server/expensemate.db');
+    if (activeDbPath !== serverDbPath && fs.existsSync(path.dirname(serverDbPath))) {
+      try {
+        fs.writeFileSync(serverDbPath, buffer);
+      } catch {
+        /* best-effort secondary sync */
+      }
+    }
   } catch (err) {
     console.warn('Could not persist database to disk (operating in-memory):', err);
   }

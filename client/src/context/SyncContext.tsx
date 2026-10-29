@@ -94,24 +94,24 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [syncNow]);
 
-  // Initial sync + periodic retry while something is pending.
+  // Initial sync + periodic sync to keep client aligned with the database.
   useEffect(() => {
     if (!isAuthenticated) return;
     void syncNow();
     const id = window.setInterval(() => {
-      if (offlineQueue.size() > 0) void syncNow();
+      void syncNow();
     }, AUTO_SYNC_INTERVAL_MS);
     return () => window.clearInterval(id);
   }, [isAuthenticated, syncNow]);
 
-  // Opportunistically flush when the app regains focus and work is pending.
+  // Opportunistically flush and refresh when the app regains focus.
   useEffect(() => {
     const onFocus = () => {
-      if (offlineQueue.size() > 0) void syncNow();
+      if (isAuthenticated) void syncNow();
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, [syncNow]);
+  }, [isAuthenticated, syncNow]);
 
   // If a mutation is queued while we believed we were online (server down),
   // try again shortly after it appears.

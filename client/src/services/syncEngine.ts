@@ -147,5 +147,11 @@ export async function syncAll(): Promise<SyncSummary> {
     offlineQueue.setLastSyncedAt(syncedAt);
   }
 
+  // When online, clear stale cached GET queries so that active pages refetch
+  // fresh data directly from the server database upon sync completion.
+  if (isOnline() && !queue.networkFailure) {
+    clearAll();
+  }
+
   return { queue, detections, syncedAt };
 }

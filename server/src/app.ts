@@ -31,8 +31,8 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
 
-  // Health check endpoint
-  app.get(['/api/health', '/health'], (req, res) => {
+  // Health check endpoint (supports root, /api, and versioned /api/v1 prefixes)
+  app.get(['/api/health', '/health', '/api/v1/health', '/v1/health'], (req, res) => {
     res.json({
       status: 'healthy',
       app: 'ExpenseMate API',

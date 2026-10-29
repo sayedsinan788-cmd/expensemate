@@ -175,11 +175,11 @@ function AppContent() {
       case 'ai-assistant':
         return <AIAssistantPage />;
       case 'profile':
-        return <ProfilePage />;
+        return <ProfilePage key={refreshTrigger} />;
       case 'settings':
-        return <SettingsPage />;
+        return <SettingsPage key={refreshTrigger} />;
       case 'admin':
-        return <AdminPage activeTab={adminTab} onTabChange={setAdminTab} />;
+        return <AdminPage key={refreshTrigger} activeTab={adminTab} onTabChange={setAdminTab} />;
       default:
         return (
           <DashboardPage
