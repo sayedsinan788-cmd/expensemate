@@ -68,11 +68,23 @@
   --text-main: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
-  --text-dim: #64748b;
+  --text-dim: #8b9bb4;
 
   --border-subtle: #263244;
   --border-medium: rgba(255, 255, 255, 0.15);
   --border-focus: #10b981;
+
+  --error-text: #fda4af;
+  --error-bg: rgba(244, 63, 94, 0.12);
+  --error-border: rgba(244, 63, 94, 0.25);
+
+  --success-text: #6ee7b7;
+  --success-bg: rgba(16, 185, 129, 0.12);
+  --success-border: rgba(16, 185, 129, 0.25);
+
+  --warning-text: #fcd34d;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(245, 158, 11, 0.25);
 
   --btn-primary-bg: #10b981;
   --btn-primary-text: #ffffff;
@@ -108,6 +120,18 @@
   --border-subtle: #e2e8f0;
   --border-medium: #cbd5e1;
   --border-focus: #059669;
+
+  --error-text: #be123c;
+  --error-bg: rgba(244, 63, 94, 0.08);
+  --error-border: rgba(244, 63, 94, 0.2);
+
+  --success-text: #047857;
+  --success-bg: rgba(16, 185, 129, 0.08);
+  --success-border: rgba(16, 185, 129, 0.2);
+
+  --warning-text: #b45309;
+  --warning-bg: rgba(245, 158, 11, 0.08);
+  --warning-border: rgba(245, 158, 11, 0.2);
 
   --btn-primary-bg: #10b981;
   --btn-primary-text: #ffffff;

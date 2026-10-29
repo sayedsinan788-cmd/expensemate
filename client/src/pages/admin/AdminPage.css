@@ -161,15 +161,15 @@
 }
 
 .admin-flash.success {
-  color: var(--income-color);
-  background: var(--income-bg);
-  border-color: var(--income-border);
+  color: var(--success-text, #6ee7b7);
+  background: var(--success-bg, rgba(16, 185, 129, 0.12));
+  border-color: var(--success-border, rgba(16, 185, 129, 0.25));
 }
 
 .admin-flash.error {
-  color: var(--expense-color);
-  background: var(--expense-bg);
-  border-color: var(--expense-border);
+  color: var(--error-text, #fda4af);
+  background: var(--error-bg, rgba(244, 63, 94, 0.12));
+  border-color: var(--error-border, rgba(244, 63, 94, 0.25));
 }
 
 .admin-stat-grid {
@@ -453,9 +453,9 @@
 
 .admin-note {
   margin-top: 10px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .admin-category-grid {
@@ -537,7 +537,7 @@
 }
 
 .admin-detail-label {
-  color: var(--text-dim);
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
@@ -554,23 +554,24 @@
   align-items: flex-start;
   gap: 8px;
   margin-top: 12px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
+  font-weight: 500;
 }
 
 .admin-inline-error {
-  color: var(--expense-color);
-  background: var(--expense-bg);
-  border-color: var(--expense-border);
+  color: var(--error-text, #fda4af);
+  background: var(--error-bg, rgba(244, 63, 94, 0.12));
+  border-color: var(--error-border, rgba(244, 63, 94, 0.25));
 }
 
 .admin-inline-success {
-  color: var(--income-color);
-  background: var(--income-bg);
-  border-color: var(--income-border);
+  color: var(--success-text, #6ee7b7);
+  background: var(--success-bg, rgba(16, 185, 129, 0.12));
+  border-color: var(--success-border, rgba(16, 185, 129, 0.25));
 }
 
 .admin-ai-test {
