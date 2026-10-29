@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LegalModal } from '../components/common/LegalModal';
+import { Logo, WalletLogoIcon } from '../components/common/Logo';
 import {
   ArrowRight,
   BarChart3,
@@ -33,21 +34,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="lp-nav-inner">
           {/* Logo lockup */}
           <div className="lp-logo" onClick={onGetStarted} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onGetStarted()}>
-            <div className="lp-logo-icon" aria-hidden="true">
-              <svg width="26" height="26" viewBox="0 0 40 40" fill="none">
-                <rect width="40" height="40" rx="10" fill="#10b981" />
-                <rect x="7" y="14" width="6" height="3" rx="1.5" fill="white" />
-                <rect x="7" y="20" width="6" height="3" rx="1.5" fill="white" />
-                <rect x="7" y="26" width="6" height="3" rx="1.5" fill="white" />
-                <rect x="17" y="10" width="16" height="3" rx="1.5" fill="white" opacity="0.7" />
-                <rect x="17" y="17" width="12" height="3" rx="1.5" fill="white" />
-                <rect x="17" y="24" width="14" height="3" rx="1.5" fill="white" opacity="0.7" />
-              </svg>
-            </div>
-            <div className="lp-logo-text">
-              <span className="lp-brand-name">Expense<span className="lp-brand-accent">Mate</span></span>
-              <span className="lp-brand-tagline">TRACK · PLAN · SAVE · GROW</span>
-            </div>
+            <Logo size="lg" />
           </div>
 
           {/* Desktop nav actions */}
@@ -158,14 +145,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="lp-phone-screen">
                 {/* App header bar */}
                 <div className="lp-app-bar">
-                  <div className="lp-app-logo-mini" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 40 40" fill="none">
-                      <rect width="40" height="40" rx="8" fill="#10b981" />
-                      <rect x="7" y="14" width="5" height="3" rx="1" fill="white" />
-                      <rect x="7" y="20" width="5" height="3" rx="1" fill="white" />
-                      <rect x="15" y="11" width="13" height="3" rx="1" fill="white" opacity="0.7" />
-                      <rect x="15" y="18" width="10" height="3" rx="1" fill="white" />
-                    </svg>
+                  <div className="lp-app-logo-mini" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <WalletLogoIcon size={16} />
                     <span>ExpenseMate</span>
                   </div>
                 </div>

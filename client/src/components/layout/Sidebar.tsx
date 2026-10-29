@@ -92,11 +92,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           marginBottom: '16px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
           <Logo
             size="md"
-            showTagline={!isAdminView}
-            taglineText="Track • Plan • Save"
             onClick={() => onNavigate(isAdminView ? 'admin' : 'dashboard')}
           />
           {isAdminView && (

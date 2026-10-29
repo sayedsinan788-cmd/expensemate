@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { LegalModal } from '../../components/common/LegalModal';
+import { Logo } from '../../components/common/Logo';
 import {
   AlertCircle,
   ArrowLeft,
@@ -42,21 +43,7 @@ const AuthBrandHeader: React.FC<{ onBack: () => void }> = ({ onBack }) => (
       <ArrowLeft size={18} />
     </button>
     <div className="auth2-brand" role="img" aria-label="ExpenseMate logo">
-      <div className="auth2-brand-icon" aria-hidden="true">
-        <svg width="26" height="26" viewBox="0 0 40 40" fill="none">
-          <rect width="40" height="40" rx="10" fill="#10b981" />
-          <rect x="7" y="14" width="6" height="3" rx="1.5" fill="white" />
-          <rect x="7" y="20" width="6" height="3" rx="1.5" fill="white" />
-          <rect x="7" y="26" width="6" height="3" rx="1.5" fill="white" />
-          <rect x="17" y="10" width="16" height="3" rx="1.5" fill="white" opacity="0.7" />
-          <rect x="17" y="17" width="12" height="3" rx="1.5" fill="white" />
-          <rect x="17" y="24" width="14" height="3" rx="1.5" fill="white" opacity="0.7" />
-        </svg>
-      </div>
-      <div className="auth2-brand-text">
-        <span className="auth2-brand-name">Expense<span className="auth2-brand-accent">Mate</span></span>
-        <span className="auth2-brand-tagline">TRACK · PLAN · SAVE · GROW</span>
-      </div>
+      <Logo size="lg" onClick={onBack} />
     </div>
   </div>
 );
