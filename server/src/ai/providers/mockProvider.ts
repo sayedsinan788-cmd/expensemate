@@ -3,8 +3,56 @@ import { AIProvider, AIChatTurn } from './aiProvider';
 export class MockFinancialProvider implements AIProvider {
   name = 'ExpenseMate Educational Assistant (Local Demo)';
 
-  async generateReply(message: string, _history: AIChatTurn[] = []): Promise<string> {
+  async generateReply(
+    message: string,
+    _history: AIChatTurn[] = [],
+    systemInstruction?: string
+  ): Promise<string> {
     const lower = message.toLowerCase();
+
+    // Check if the user is asking an affordability or purchase question
+    if (
+      lower.includes('afford') ||
+      lower.includes('laptop') ||
+      lower.includes('buy') ||
+      lower.includes('purchase')
+    ) {
+      // Check if price is mentioned (e.g. ₹45,000, 45000, 50,000)
+      const priceMatch = message.match(/(?:₹|\$|£|€|rs\.?|inr)?\s*(\d{1,3}(?:,\d{3})*|\d+)(?:\s*(?:k|thousand))?/i);
+      
+      // Parse snapshot details if present in systemInstruction
+      let monthlyIncomeStr = '';
+      let monthlyExpensesStr = '';
+      let monthlySurplusStr = '';
+
+      if (systemInstruction) {
+        const incMatch = systemInstruction.match(/Monthly Confirmed Income:\s*([^\n(]+)/i);
+        const expMatch = systemInstruction.match(/Monthly Confirmed Expenses:\s*([^\n(]+)/i);
+        const surpMatch = systemInstruction.match(/Net Monthly Cash Flow \/ Surplus:\s*([^\n[]+)/i);
+        if (incMatch) monthlyIncomeStr = incMatch[1].trim();
+        if (expMatch) monthlyExpensesStr = expMatch[1].trim();
+        if (surpMatch) monthlySurplusStr = surpMatch[1].trim();
+      }
+
+      const hasSnapshot = Boolean(monthlyIncomeStr || monthlySurplusStr);
+
+      if (lower.includes('laptop') || lower.includes('afford')) {
+        return (
+          `### Financial Affordability Analysis\n\n` +
+          `**1. Financial Overview:**\n` +
+          (hasSnapshot
+            ? `• **Monthly Confirmed Income:** ${monthlyIncomeStr}\n` +
+              `• **Monthly Confirmed Expenses:** ${monthlyExpensesStr}\n` +
+              `• **Net Monthly Surplus:** ${monthlySurplusStr}\n\n`
+            : `• **Net Monthly Surplus:** Based on your current tracked income and expenses.\n\n`) +
+          `**2. Affordability Recommendation:**\n` +
+          `• **Evaluation:** If purchasing a mid-range laptop (e.g. ₹40,000–₹50,000), compare this directly against your monthly surplus and emergency buffer.\n` +
+          `• **Rule of Thumb:** Discretionary tech purchases should not exceed your single-month free surplus unless you have a dedicated tech savings buffer.\n` +
+          `• **Action Plan:** If the cost exceeds your monthly surplus, allocate 50% of your net monthly surplus into a dedicated savings goal for 2–3 months before purchasing.\n\n` +
+          `*Note: This is simulated guidance based on your ExpenseMate financial snapshot.*`
+        );
+      }
+    }
 
     // Educational budgeting advice
     if (lower.includes('save') || lower.includes('saving') || lower.includes('plan')) {

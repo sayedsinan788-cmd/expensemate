@@ -6,13 +6,14 @@ export interface AIChatTurn {
 export interface AIProvider {
   name: string;
   /**
-   * Generate a reply from the user's current message plus the minimum
-   * conversation context needed to answer follow-up questions.
-   *
-   * Providers must never receive database records, account data, or any
-   * financial information that the user did not type into the chat.
+   * Generate a reply from the user's message, conversation context, and
+   * an optional personalized system instruction.
    */
-  generateReply(message: string, history?: AIChatTurn[]): Promise<string>;
+  generateReply(
+    message: string,
+    history?: AIChatTurn[],
+    systemInstruction?: string
+  ): Promise<string>;
 }
 
 /** A safe, client-facing AI failure with an explicit HTTP status and code. */

@@ -16,6 +16,7 @@ const chatLimiter = rateLimit({
 });
 
 router.post('/chat', chatLimiter, aiController.chat);
+router.get('/context', aiController.getFinancialContext);
 router.get('/sessions', aiController.listSessions);
 router.get('/sessions/:id/messages', aiController.getSessionMessages);
 router.delete('/sessions/:id', aiController.deleteSession);

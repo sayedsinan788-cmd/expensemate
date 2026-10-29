@@ -17,11 +17,11 @@ import {
 } from 'lucide-react';
 
 const STARTER_PROMPTS = [
-  "I receive ₦112,000 per month. Suggest a simple savings and budgeting plan.",
+  'Can I afford a ₹45,000 laptop this month?',
+  'Analyze my spending and budget limits for this month.',
+  'How much can I realistically save towards an emergency fund?',
+  'What expenses can I cut to improve my monthly surplus?',
   'Explain the 50/30/20 budgeting rule with practical everyday examples.',
-  'How should an individual start building a 3-month emergency fund?',
-  'What is the difference between low-cost index funds and fixed deposits?',
-  'What are some effective strategies to pay off high-interest personal debt?',
 ];
 
 const MAX_MESSAGE_LENGTH = 2000;
@@ -292,9 +292,9 @@ export const AIAssistantPage: React.FC = () => {
           <ShieldCheck size={18} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <strong style={{ color: 'var(--ai-primary)' }}>Strict Data Isolation Boundary:</strong>{' '}
+          <strong style={{ color: 'var(--ai-primary)' }}>Personalized Financial Context Active:</strong>{' '}
           <span style={{ color: 'var(--text-muted)' }}>
-            This assistant is isolated from ExpenseMate's database. It does not query or attach your balances, transactions, budgets, or other stored records. Never enter passwords, PINs, OTPs, or full card numbers.
+            ExpenseMate AI securely evaluates your verified income, expenses, budgets, and savings goals to answer affordability questions. Your credentials and external accounts are never accessed.
           </span>
         </div>
       </div>
@@ -418,7 +418,7 @@ export const AIAssistantPage: React.FC = () => {
                 <div>
                   <h3 style={{ fontSize: '19px', fontWeight: 700, color: 'var(--text-main)' }}>AI Financial Assistant</h3>
                   <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '6px', lineHeight: 1.6 }}>
-                    Describe a budgeting goal, savings target, or financial dilemma to receive educational guidance.
+                    Ask affordability questions (e.g., &ldquo;Can I afford a laptop this month?&rdquo;) or get personalized budgeting guidance grounded in your ExpenseMate records.
                   </p>
                 </div>
 

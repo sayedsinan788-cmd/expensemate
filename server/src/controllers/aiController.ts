@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import { getAIProvider } from '../ai/providers';
 import { AIProviderError, AIChatTurn } from '../ai/providers/aiProvider';
 import { aiChatRepository } from '../repositories/aiChatRepository';
+import { financialContextService } from '../services/financialContextService';
+import { buildPersonalizedSystemInstruction } from '../ai/prompts/financialPrompts';
 import { sendSuccess, sendError } from '../utils/response';
 import { logger } from '../utils/logger';
 
@@ -20,9 +22,7 @@ function parseSessionId(value: unknown): number | null | undefined {
 }
 
 /**
- * Build the smallest useful conversation window. Only text the user typed into
- * this chat (and its assistant replies) is included; no financial database rows
- * are ever queried or attached.
+ * Build the smallest useful conversation window from previous chat turns.
  */
 function buildConversationContext(messages: { role: 'user' | 'assistant'; content: string }[]): AIChatTurn[] {
   const recent = messages.slice(-MAX_CONTEXT_MESSAGES);
@@ -108,11 +108,22 @@ export const aiController = {
         activeSessionId = newSession.id;
       }
 
-      // Persist the user's message after capturing prior context, then send
-      // only that text plus prior chat turns to the provider.
+      // Persist the user's message after capturing prior context
       aiChatRepository.addMessage(activeSessionId, 'user', trimmedMessage);
 
-      const reply = await provider.generateReply(trimmedMessage, history);
+      // Server-side financial isolation: Strictly use req.user.id
+      const userCurrency = (req.user as any).currency || '₹';
+      const financialSummary = financialContextService.getFinancialSummary(
+        req.user.id,
+        userCurrency
+      );
+
+      const systemInstruction = buildPersonalizedSystemInstruction(
+        financialSummary.text,
+        userCurrency
+      );
+
+      const reply = await provider.generateReply(trimmedMessage, history, systemInstruction);
 
       aiChatRepository.addMessage(activeSessionId, 'assistant', reply);
 
@@ -120,6 +131,8 @@ export const aiController = {
         sessionId: activeSessionId,
         provider: provider.name,
         reply,
+        financialContextAttached: true,
+        metrics: financialSummary.metrics,
       });
     } catch (err) {
       const safe = safeAIError(err);
@@ -138,6 +151,18 @@ export const aiController = {
 
       return sendError(res, safe.code, safe.message, safe.statusCode);
     }
+  },
+
+  getFinancialContext(req: Request, res: Response) {
+    if (!req.user) return sendError(res, 'UNAUTHORIZED', 'Authentication required.', 401);
+
+    const userCurrency = (req.user as any).currency || '₹';
+    const summary = financialContextService.getFinancialSummary(
+      req.user.id,
+      userCurrency
+    );
+
+    return sendSuccess(res, summary);
   },
 
   listSessions(req: Request, res: Response) {

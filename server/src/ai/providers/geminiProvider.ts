@@ -37,7 +37,11 @@ export class GeminiProvider implements AIProvider {
     });
   }
 
-  async generateReply(message: string, history: AIChatTurn[] = []): Promise<string> {
+  async generateReply(
+    message: string,
+    history: AIChatTurn[] = [],
+    systemInstruction?: string
+  ): Promise<string> {
     if (!message || !message.trim()) {
       throw new AIProviderError('VALIDATION_ERROR', 'A message is required.', 400);
     }
@@ -61,6 +65,11 @@ export class GeminiProvider implements AIProvider {
       }
     }
 
+    const effectiveSystemInstruction =
+      systemInstruction && systemInstruction.trim()
+        ? systemInstruction.trim()
+        : FINANCIAL_ASSISTANT_SYSTEM_INSTRUCTION;
+
     let lastError: unknown;
     for (const modelToUse of candidateModels) {
       try {
@@ -68,7 +77,7 @@ export class GeminiProvider implements AIProvider {
           model: modelToUse,
           contents,
           config: {
-            systemInstruction: FINANCIAL_ASSISTANT_SYSTEM_INSTRUCTION,
+            systemInstruction: effectiveSystemInstruction,
             temperature: 0.7,
             maxOutputTokens: MAX_OUTPUT_TOKENS,
           },

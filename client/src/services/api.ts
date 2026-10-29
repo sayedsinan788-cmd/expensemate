@@ -398,6 +398,7 @@ export const api = {
         { method: 'POST', body: JSON.stringify(payload) },
         { timeoutMs: 45_000 }
       ),
+    getContext: () => request('/ai/context', {}, { cache: false }),
     listSessions: () => request('/ai/sessions', {}, { cache: true }),
     getSessionMessages: (sessionId: number) => request(`/ai/sessions/${sessionId}/messages`, {}, { cache: true }),
     deleteSession: (sessionId: number) => request(`/ai/sessions/${sessionId}`, { method: 'DELETE' }),
