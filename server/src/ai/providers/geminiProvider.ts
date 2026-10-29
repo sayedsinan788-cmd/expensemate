@@ -17,7 +17,7 @@ export class GeminiProvider implements AIProvider {
   private client: GoogleGenAI;
   private timeoutMs: number;
 
-  constructor(apiKey: string, model = 'gemini-flash-latest', options: GeminiProviderOptions = {}) {
+  constructor(apiKey: string, model = 'gemini-3.5-flash-lite', options: GeminiProviderOptions = {}) {
     if (!apiKey || !apiKey.trim()) {
       throw new AIProviderError(
         'AI_NOT_CONFIGURED',
@@ -26,7 +26,7 @@ export class GeminiProvider implements AIProvider {
       );
     }
 
-    this.model = model || 'gemini-flash-latest';
+    this.model = model || 'gemini-3.5-flash-lite';
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.client = new GoogleGenAI({
       apiKey,
@@ -54,31 +54,49 @@ export class GeminiProvider implements AIProvider {
       parts: [{ text: message.trim() }],
     });
 
-    try {
-      const response = await this.client.models.generateContent({
-        model: this.model,
-        contents,
-        config: {
-          systemInstruction: FINANCIAL_ASSISTANT_SYSTEM_INSTRUCTION,
-          temperature: 0.7,
-          maxOutputTokens: MAX_OUTPUT_TOKENS,
-        },
-      });
-
-      const reply = response.text?.trim();
-      if (!reply) {
-        throw new AIProviderError(
-          'AI_EMPTY_RESPONSE',
-          'The AI assistant could not generate a reply. Please rephrase your question and try again.',
-          502
-        );
+    const candidateModels = [this.model];
+    for (const fallback of ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.8-flash']) {
+      if (!candidateModels.includes(fallback)) {
+        candidateModels.push(fallback);
       }
-
-      return reply;
-    } catch (err) {
-      if (err instanceof AIProviderError) throw err;
-      throw this.toSafeError(err);
     }
+
+    let lastError: unknown;
+    for (const modelToUse of candidateModels) {
+      try {
+        const response = await this.client.models.generateContent({
+          model: modelToUse,
+          contents,
+          config: {
+            systemInstruction: FINANCIAL_ASSISTANT_SYSTEM_INSTRUCTION,
+            temperature: 0.7,
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+          },
+        });
+
+        const reply = response.text?.trim();
+        if (!reply) {
+          throw new AIProviderError(
+            'AI_EMPTY_RESPONSE',
+            'The AI assistant could not generate a reply. Please rephrase your question and try again.',
+            502
+          );
+        }
+        return reply;
+      } catch (err: any) {
+        lastError = err;
+        const status = err?.status;
+        // If a model is experiencing high demand (503) or is not found (404), try next candidate
+        if (status === 503 || status === 404) {
+          continue;
+        }
+        if (err instanceof AIProviderError) throw err;
+        throw this.toSafeError(err);
+      }
+    }
+
+    if (lastError instanceof AIProviderError) throw lastError;
+    throw this.toSafeError(lastError);
   }
 
   /**

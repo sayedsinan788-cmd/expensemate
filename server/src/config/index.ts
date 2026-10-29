@@ -1,12 +1,24 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
+function cleanEmptyEnv() {
+  if (process.env.GEMINI_API_KEY !== undefined && !process.env.GEMINI_API_KEY.trim()) {
+    delete process.env.GEMINI_API_KEY;
+  }
+  if (process.env.AI_API_KEY !== undefined && !process.env.AI_API_KEY.trim()) {
+    delete process.env.AI_API_KEY;
+  }
+}
+
 // Load server/.env first (local development), then fall back to the project-root
 // .env and the current working directory. Existing variables are never
 // overwritten, so deployment-provided secrets always win.
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+cleanEmptyEnv();
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+cleanEmptyEnv();
 dotenv.config(); // fallback
+cleanEmptyEnv();
 
 function parseList(value: string | undefined): string[] {
   return (value || '')
@@ -52,7 +64,7 @@ export const config = {
   aiApiKey: process.env.AI_API_KEY || '',
   aiModel:
     process.env.AI_MODEL ||
-    (process.env.AI_PROVIDER === 'openai' ? 'gpt-4o-mini' : 'gemini-flash-latest'),
+    (process.env.AI_PROVIDER === 'openai' ? 'gpt-4o-mini' : 'gemini-3.5-flash-lite'),
   aiTimeoutMs: Math.max(5000, parseInt(process.env.AI_TIMEOUT_MS || '30000', 10) || 30000),
   // Comma-separated list of allowed browser origins. Capacitor native WebView
   // origins (https://localhost, capacitor://localhost) are always allowed too.

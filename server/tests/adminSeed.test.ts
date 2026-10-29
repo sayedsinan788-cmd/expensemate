@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import bcrypt from 'bcryptjs';
-import { initDatabase } from '../src/config/database';
+import { initDatabase, execute } from '../src/config/database';
 import { runSeeds } from '../src/database/seed';
 import { authService } from '../src/services/authService';
 import { userRepository } from '../src/repositories/userRepository';
@@ -21,6 +21,7 @@ describe('Administrator seeding', () => {
     delete process.env.ADMIN_EMAIL;
     delete process.env.ADMIN_PASSWORD;
     await initDatabase();
+    execute("DELETE FROM users WHERE lower(email) IN ('ops-admin@example.com', 'collision@example.com')");
     await runSeeds();
   });
 
