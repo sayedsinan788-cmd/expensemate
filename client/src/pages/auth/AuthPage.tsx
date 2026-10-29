@@ -494,12 +494,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               </button>
             </form>
 
-            {/* Divider + switch */}
-            <div className="auth2-divider"><span>or</span></div>
-            <div className="auth2-switch">
-              Don't have an account?{' '}
-              <button type="button" onClick={() => switchMode('register')}>Create one</button>
-            </div>
+            {/* Divider + switch (only for regular user login) */}
+            {accountType === 'user' && (
+              <>
+                <div className="auth2-divider"><span>or</span></div>
+                <div className="auth2-switch">
+                  Don't have an account?{' '}
+                  <button type="button" onClick={() => switchMode('register')}>Create one</button>
+                </div>
+              </>
+            )}
 
             {/* Security section */}
             <div className="auth2-security-card">
