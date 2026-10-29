@@ -46,7 +46,7 @@ export const feedbackRepository = {
     return queryOne<FeedbackEntity>(
       `SELECT f.*, u.name as user_name, u.email as user_email
        FROM feedback f
-       JOIN users u ON f.user_id = u.id
+       LEFT JOIN users u ON f.user_id = u.id
        WHERE f.id = ?`,
       [id]
     );
@@ -56,7 +56,7 @@ export const feedbackRepository = {
     return query<FeedbackEntity>(
       `SELECT f.*, u.name as user_name, u.email as user_email
        FROM feedback f
-       JOIN users u ON f.user_id = u.id
+       LEFT JOIN users u ON f.user_id = u.id
        WHERE f.user_id = ?
        ORDER BY f.created_at DESC`,
       [userId]
@@ -67,7 +67,7 @@ export const feedbackRepository = {
     let sql = `
       SELECT f.*, u.name as user_name, u.email as user_email
       FROM feedback f
-      JOIN users u ON f.user_id = u.id
+      LEFT JOIN users u ON f.user_id = u.id
       WHERE 1=1
     `;
     const params: any[] = [];

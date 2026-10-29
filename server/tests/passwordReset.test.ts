@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import crypto from 'crypto';
 import { initDatabase, closeDatabase, query, execute } from '../src/config/database';
@@ -34,6 +35,10 @@ describe('Password Reset Workflow', () => {
   });
 
   afterEach(() => {
+    try {
+      const salt = bcrypt.genSaltSync(10);
+      execute('UPDATE users SET password_hash = ? WHERE email = ?', [bcrypt.hashSync(DEMO_PASSWORD, salt), DEMO_EMAIL]);
+    } catch {}
     closeDatabase();
   });
 

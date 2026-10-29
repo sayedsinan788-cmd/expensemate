@@ -506,7 +506,7 @@ export const api = {
   },
   feedback: {
     submit: (payload: { type: string; rating?: number | null; message: string }) =>
-      request('/feedback', { method: 'POST', body: JSON.stringify(payload) }),
+      request('/feedback', { method: 'POST', body: JSON.stringify(payload) }, { invalidateAll: true }),
     getMyFeedback: () => request('/feedback/my', {}, { cache: false }),
   },
 };

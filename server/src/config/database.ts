@@ -132,6 +132,14 @@ export function persistDatabase(): void {
         /* best-effort secondary sync */
       }
     }
+    const rootDbPath = path.resolve(PROJECT_ROOT, 'expensemate.db');
+    if (activeDbPath !== rootDbPath && fs.existsSync(path.dirname(rootDbPath))) {
+      try {
+        fs.writeFileSync(rootDbPath, buffer);
+      } catch {
+        /* best-effort secondary sync */
+      }
+    }
   } catch (err) {
     console.warn('Could not persist database to disk (operating in-memory):', err);
   }

@@ -331,7 +331,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ activeTab, onTabChange }) 
         type: feedbackTypeFilter,
         search: feedbackSearch,
       });
-      setFeedbacks((res?.items || []) as FeedbackItem[]);
+      setFeedbacks((Array.isArray(res) ? res : (res?.items || res?.feedback || [])) as FeedbackItem[]);
     } catch (err) {
       console.error('Failed to load feedback:', err);
     } finally {
@@ -360,7 +360,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ activeTab, onTabChange }) 
     if (auditRes.status === 'fulfilled') setAudit(auditRes.value as AuditData);
     if (feedbackRes.status === 'fulfilled') {
       const fData: any = feedbackRes.value;
-      setFeedbacks((fData?.items || []) as FeedbackItem[]);
+      setFeedbacks((Array.isArray(fData) ? fData : (fData?.items || fData?.feedback || [])) as FeedbackItem[]);
     }
 
     if (healthRes.status === 'fulfilled') {

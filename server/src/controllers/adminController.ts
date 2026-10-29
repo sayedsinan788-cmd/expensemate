@@ -419,7 +419,7 @@ export const adminController = {
     try {
       const { status, type, search } = (req.query || {}) as { status?: string; type?: string; search?: string };
       const items = feedbackRepository.findAll({ status, type, search });
-      return sendSuccess(res, { items });
+      return sendSuccess(res, { items, feedback: items });
     } catch (err: any) {
       logger.error('Failed to get admin feedback:', err);
       return sendError(res, 'INTERNAL_ERROR', 'Failed to retrieve feedback.', 500);

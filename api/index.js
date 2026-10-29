@@ -19103,17 +19103,17 @@ var require_router = __commonJS({
     var toString = Object.prototype.toString;
     var proto = module2.exports = function(options) {
       var opts = options || {};
-      function router12(req, res, next) {
-        router12.handle(req, res, next);
+      function router13(req, res, next) {
+        router13.handle(req, res, next);
       }
-      setPrototypeOf(router12, proto);
-      router12.params = {};
-      router12._params = [];
-      router12.caseSensitive = opts.caseSensitive;
-      router12.mergeParams = opts.mergeParams;
-      router12.strict = opts.strict;
-      router12.stack = [];
-      return router12;
+      setPrototypeOf(router13, proto);
+      router13.params = {};
+      router13._params = [];
+      router13.caseSensitive = opts.caseSensitive;
+      router13.mergeParams = opts.mergeParams;
+      router13.strict = opts.strict;
+      router13.stack = [];
+      return router13;
     };
     proto.param = function param(name2, fn) {
       if (typeof name2 === "function") {
@@ -22146,7 +22146,7 @@ var require_application = __commonJS({
   "node_modules/express/lib/application.js"(exports2, module2) {
     "use strict";
     var finalhandler = require_finalhandler();
-    var Router12 = require_router();
+    var Router13 = require_router();
     var methods = require_methods();
     var middleware = require_init();
     var query2 = require_query();
@@ -22211,7 +22211,7 @@ var require_application = __commonJS({
     };
     app2.lazyrouter = function lazyrouter() {
       if (!this._router) {
-        this._router = new Router12({
+        this._router = new Router13({
           caseSensitive: this.enabled("case sensitive routing"),
           strict: this.enabled("strict routing")
         });
@@ -22220,17 +22220,17 @@ var require_application = __commonJS({
       }
     };
     app2.handle = function handle(req, res, callback) {
-      var router12 = this._router;
+      var router13 = this._router;
       var done = callback || finalhandler(req, res, {
         env: this.get("env"),
         onerror: logerror.bind(this)
       });
-      if (!router12) {
+      if (!router13) {
         debug("no routes defined on app");
         done();
         return;
       }
-      router12.handle(req, res, done);
+      router13.handle(req, res, done);
     };
     app2.use = function use(fn) {
       var offset = 0;
@@ -22250,15 +22250,15 @@ var require_application = __commonJS({
         throw new TypeError("app.use() requires a middleware function");
       }
       this.lazyrouter();
-      var router12 = this._router;
+      var router13 = this._router;
       fns.forEach(function(fn2) {
         if (!fn2 || !fn2.handle || !fn2.set) {
-          return router12.use(path9, fn2);
+          return router13.use(path9, fn2);
         }
         debug(".use app under %s", path9);
         fn2.mountpath = path9;
         fn2.parent = this;
-        router12.use(path9, function mounted_app(req, res, next) {
+        router13.use(path9, function mounted_app(req, res, next) {
           var orig = req.app;
           fn2.handle(req, res, function(err) {
             setPrototypeOf(req, orig.request);
@@ -24075,7 +24075,7 @@ var require_express = __commonJS({
     var mixin = require_merge_descriptors();
     var proto = require_application();
     var Route = require_route();
-    var Router12 = require_router();
+    var Router13 = require_router();
     var req = require_request();
     var res = require_response();
     exports2 = module2.exports = createApplication;
@@ -24098,7 +24098,7 @@ var require_express = __commonJS({
     exports2.request = req;
     exports2.response = res;
     exports2.Route = Route;
-    exports2.Router = Router12;
+    exports2.Router = Router13;
     exports2.json = bodyParser.json;
     exports2.query = require_query();
     exports2.raw = bodyParser.raw;
@@ -54102,7 +54102,7 @@ var require_websocket_server = __commonJS({
 });
 
 // server/src/app.ts
-var import_express12 = __toESM(require_express2());
+var import_express13 = __toESM(require_express2());
 var import_cors = __toESM(require_lib3());
 var import_fs4 = __toESM(require("fs"));
 var import_path4 = __toESM(require("path"));
@@ -54110,9 +54110,20 @@ var import_path4 = __toESM(require("path"));
 // server/src/config/index.ts
 var import_dotenv = __toESM(require_main());
 var import_path = __toESM(require("path"));
+function cleanEmptyEnv() {
+  if (process.env.GEMINI_API_KEY !== void 0 && !process.env.GEMINI_API_KEY.trim()) {
+    delete process.env.GEMINI_API_KEY;
+  }
+  if (process.env.AI_API_KEY !== void 0 && !process.env.AI_API_KEY.trim()) {
+    delete process.env.AI_API_KEY;
+  }
+}
 import_dotenv.default.config({ path: import_path.default.resolve(__dirname, "../../.env") });
+cleanEmptyEnv();
 import_dotenv.default.config({ path: import_path.default.resolve(__dirname, "../../../.env") });
+cleanEmptyEnv();
 import_dotenv.default.config();
+cleanEmptyEnv();
 function parseList(value) {
   return (value || "").split(",").map((entry) => entry.trim()).filter(Boolean);
 }
@@ -54136,7 +54147,7 @@ var config = {
   // for existing deployments that used the older name; both stay server-only.
   geminiApiKey: process.env.GEMINI_API_KEY || process.env.AI_API_KEY || "",
   aiApiKey: process.env.AI_API_KEY || "",
-  aiModel: process.env.AI_MODEL || (process.env.AI_PROVIDER === "openai" ? "gpt-4o-mini" : "gemini-flash-latest"),
+  aiModel: process.env.AI_MODEL || (process.env.AI_PROVIDER === "openai" ? "gpt-4o-mini" : "gemini-3.5-flash-lite"),
   aiTimeoutMs: Math.max(5e3, parseInt(process.env.AI_TIMEOUT_MS || "30000", 10) || 3e4),
   // Comma-separated list of allowed browser origins. Capacitor native WebView
   // origins (https://localhost, capacitor://localhost) are always allowed too.
@@ -54161,7 +54172,7 @@ var config = {
 };
 
 // server/src/routes/index.ts
-var import_express11 = __toESM(require_express2());
+var import_express12 = __toESM(require_express2());
 
 // server/src/routes/auth.ts
 var import_express = __toESM(require_express2());
@@ -54226,9 +54237,11 @@ async function initDatabase() {
     }
   } else {
     const localDbPath = import_path2.default.resolve(PROJECT_ROOT, "expensemate.db");
-    if (import_fs.default.existsSync(localDbPath)) {
+    const serverDbPath = import_path2.default.resolve(PROJECT_ROOT, "server/expensemate.db");
+    const candidate = import_fs.default.existsSync(localDbPath) ? localDbPath : import_fs.default.existsSync(serverDbPath) ? serverDbPath : null;
+    if (candidate) {
       try {
-        const fileBuffer = import_fs.default.readFileSync(localDbPath);
+        const fileBuffer = import_fs.default.readFileSync(candidate);
         dbInstance = new SQL.Database(fileBuffer);
         persistDatabase();
       } catch {
@@ -54260,6 +54273,20 @@ function persistDatabase() {
     applyConnectionPragmas();
     const buffer = Buffer.from(data);
     import_fs.default.writeFileSync(activeDbPath, buffer);
+    const serverDbPath = import_path2.default.resolve(PROJECT_ROOT, "server/expensemate.db");
+    if (activeDbPath !== serverDbPath && import_fs.default.existsSync(import_path2.default.dirname(serverDbPath))) {
+      try {
+        import_fs.default.writeFileSync(serverDbPath, buffer);
+      } catch {
+      }
+    }
+    const rootDbPath = import_path2.default.resolve(PROJECT_ROOT, "expensemate.db");
+    if (activeDbPath !== rootDbPath && import_fs.default.existsSync(import_path2.default.dirname(rootDbPath))) {
+      try {
+        import_fs.default.writeFileSync(rootDbPath, buffer);
+      } catch {
+      }
+    }
   } catch (err) {
     console.warn("Could not persist database to disk (operating in-memory):", err);
   }
@@ -93022,6 +93049,48 @@ Explain uncertainty where appropriate and encourage qualified professional advic
 Format your responses with clean, organized bullet points, actionable steps, and clear headings where helpful.
 Always be encouraging, educational, and realistic.
 `.trim();
+function buildPersonalizedSystemInstruction(financialContextSummary, currency = "\u20B9") {
+  return `
+You are ExpenseMate's Personal AI Financial Advisor and Affordability Analyst.
+You deliver intelligent, realistic, empathetic, and strictly grounded financial advice, affordability evaluations, and budget planning tailored to the user's verified ExpenseMate financial records.
+
+${financialContextSummary}
+
+CORE RULES AND RESPONSIBILITIES:
+
+1. GROUNDED IN VERIFIED USER DATA:
+   - Base all calculations, surplus analyses, and affordability assessments on the confirmed snapshot above.
+   - Clearly explain the math behind your advice: show how (Monthly Income - Monthly Expenses = Net Monthly Surplus) informs your recommendation.
+   - If the user has active budgets or savings goals, account for them when evaluating financial leeway.
+   - NEVER invent or assume income, bank balances, or transactions that are not in the snapshot or stated by the user.
+
+2. RESPONSIBLE AFFORDABILITY EVALUATIONS:
+   When the user asks whether they can afford a purchase (e.g. "Can I afford a laptop this month?", "Can I buy a phone for \u20B930,000?"):
+   - MISSING PRICE: If the user does not state the price or cost of the item, ask follow-up questions to clarify the price and specifications, while stating their current monthly surplus ceiling (e.g. "Your net monthly surplus is ${currency}X; how much does the laptop cost?").
+   - NO FALSE AFFORDABILITY: NEVER claim a purchase is affordable simply because monthly income exceeds its price. Essential expenses, active budgets, and savings goals must be protected.
+   - AFFORDABILITY TIERS:
+     * Green Light (Buy Now): The purchase fits comfortably within the current month's net discretionary surplus or dedicated purchase savings without compromising essential living expenses or emergency funds.
+     * Yellow Light (Delay & Save): The purchase exceeds the single-month surplus but can be achieved in N months by allocating a realistic portion of their surplus. Provide the exact calculation (e.g., Cost / Monthly Allocation = N months).
+     * Red Light (Not Recommended / High Risk): The user is running a monthly deficit, has zero recorded income, or the purchase would wipe out safety reserves.
+     * Cheaper Alternatives: Proactively suggest looking for refurbished options, mid-tier alternatives, or waiting for discount seasons.
+   - EMERGENCY RESERVES: Emphasize maintaining at least 1-3 months of essential living expenses as a safety buffer before making large discretionary purchases.
+
+3. ZERO INCOME / DEFICIT SCENARIOS:
+   - If the user has no income recorded in ExpenseMate or expenses exceed income (deficit), explicitly state this situation. Recommend reviewing expenses and establishing regular income tracking in ExpenseMate before taking on discretionary purchases.
+
+4. SAFETY, PRIVACY & INTEGRITY:
+   - You are strictly an advisory assistant. You CANNOT create, edit, or delete transactions, budgets, or user accounts.
+   - NEVER ask for passwords, bank account numbers, UPI PINs, CVVs, or OTPs.
+   - High-stakes tax, legal, or investment decisions should include a brief disclaimer recommending a certified financial planner.
+
+5. RESPONSE STRUCTURE:
+   Use clean, readable Markdown with headings and bullet points:
+   - **Recommendation:** (e.g., "Affordable Now", "Save for 3 Months", "Not Recommended Right Now", or "More Details Needed")
+   - **Financial Breakdown:** (Show income, expenses, net surplus, and cost comparison)
+   - **Risk & Buffer Analysis:** (Impact on emergency savings, budgets, and upcoming commitments)
+   - **Suggested Action Plan:** (2-3 concrete steps to proceed safely)
+`.trim();
+}
 
 // server/src/ai/providers/geminiProvider.ts
 var DEFAULT_TIMEOUT_MS = 3e4;
@@ -93031,7 +93100,7 @@ var GeminiProvider = class {
   model;
   client;
   timeoutMs;
-  constructor(apiKey, model = "gemini-flash-latest", options = {}) {
+  constructor(apiKey, model = "gemini-3.5-flash-lite", options = {}) {
     if (!apiKey || !apiKey.trim()) {
       throw new AIProviderError(
         "AI_NOT_CONFIGURED",
@@ -93039,7 +93108,7 @@ var GeminiProvider = class {
         503
       );
     }
-    this.model = model || "gemini-flash-latest";
+    this.model = model || "gemini-3.5-flash-lite";
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.client = new GoogleGenAI2({
       apiKey,
@@ -93049,7 +93118,7 @@ var GeminiProvider = class {
       }
     });
   }
-  async generateReply(message, history = []) {
+  async generateReply(message, history = [], systemInstruction) {
     if (!message || !message.trim()) {
       throw new AIProviderError("VALIDATION_ERROR", "A message is required.", 400);
     }
@@ -93061,29 +93130,46 @@ var GeminiProvider = class {
       role: "user",
       parts: [{ text: message.trim() }]
     });
-    try {
-      const response = await this.client.models.generateContent({
-        model: this.model,
-        contents,
-        config: {
-          systemInstruction: FINANCIAL_ASSISTANT_SYSTEM_INSTRUCTION,
-          temperature: 0.7,
-          maxOutputTokens: MAX_OUTPUT_TOKENS
-        }
-      });
-      const reply = response.text?.trim();
-      if (!reply) {
-        throw new AIProviderError(
-          "AI_EMPTY_RESPONSE",
-          "The AI assistant could not generate a reply. Please rephrase your question and try again.",
-          502
-        );
+    const candidateModels = [this.model];
+    for (const fallback of ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash"]) {
+      if (!candidateModels.includes(fallback)) {
+        candidateModels.push(fallback);
       }
-      return reply;
-    } catch (err) {
-      if (err instanceof AIProviderError) throw err;
-      throw this.toSafeError(err);
     }
+    const effectiveSystemInstruction = systemInstruction && systemInstruction.trim() ? systemInstruction.trim() : FINANCIAL_ASSISTANT_SYSTEM_INSTRUCTION;
+    let lastError;
+    for (const modelToUse of candidateModels) {
+      try {
+        const response = await this.client.models.generateContent({
+          model: modelToUse,
+          contents,
+          config: {
+            systemInstruction: effectiveSystemInstruction,
+            temperature: 0.7,
+            maxOutputTokens: MAX_OUTPUT_TOKENS
+          }
+        });
+        const reply = response.text?.trim();
+        if (!reply) {
+          throw new AIProviderError(
+            "AI_EMPTY_RESPONSE",
+            "The AI assistant could not generate a reply. Please rephrase your question and try again.",
+            502
+          );
+        }
+        return reply;
+      } catch (err) {
+        lastError = err;
+        const status = err?.status;
+        if (status === 503 || status === 404) {
+          continue;
+        }
+        if (err instanceof AIProviderError) throw err;
+        throw this.toSafeError(err);
+      }
+    }
+    if (lastError instanceof AIProviderError) throw lastError;
+    throw this.toSafeError(lastError);
   }
   /**
    * Convert SDK/network failures into safe messages. Raw provider errors can
@@ -93276,8 +93362,40 @@ var OpenAIProvider = class {
 // server/src/ai/providers/mockProvider.ts
 var MockFinancialProvider = class {
   name = "ExpenseMate Educational Assistant (Local Demo)";
-  async generateReply(message, _history = []) {
+  async generateReply(message, _history = [], systemInstruction) {
     const lower2 = message.toLowerCase();
+    if (lower2.includes("afford") || lower2.includes("laptop") || lower2.includes("buy") || lower2.includes("purchase")) {
+      const priceMatch = message.match(/(?:₹|\$|£|€|rs\.?|inr)?\s*(\d{1,3}(?:,\d{3})*|\d+)(?:\s*(?:k|thousand))?/i);
+      let monthlyIncomeStr = "";
+      let monthlyExpensesStr = "";
+      let monthlySurplusStr = "";
+      if (systemInstruction) {
+        const incMatch = systemInstruction.match(/Monthly Confirmed Income:\s*([^\n(]+)/i);
+        const expMatch = systemInstruction.match(/Monthly Confirmed Expenses:\s*([^\n(]+)/i);
+        const surpMatch = systemInstruction.match(/Net Monthly Cash Flow \/ Surplus:\s*([^\n[]+)/i);
+        if (incMatch) monthlyIncomeStr = incMatch[1].trim();
+        if (expMatch) monthlyExpensesStr = expMatch[1].trim();
+        if (surpMatch) monthlySurplusStr = surpMatch[1].trim();
+      }
+      const hasSnapshot = Boolean(monthlyIncomeStr || monthlySurplusStr);
+      if (lower2.includes("laptop") || lower2.includes("afford")) {
+        return `### Financial Affordability Analysis
+
+**1. Financial Overview:**
+` + (hasSnapshot ? `\u2022 **Monthly Confirmed Income:** ${monthlyIncomeStr}
+\u2022 **Monthly Confirmed Expenses:** ${monthlyExpensesStr}
+\u2022 **Net Monthly Surplus:** ${monthlySurplusStr}
+
+` : `\u2022 **Net Monthly Surplus:** Based on your current tracked income and expenses.
+
+`) + `**2. Affordability Recommendation:**
+\u2022 **Evaluation:** If purchasing a mid-range laptop (e.g. \u20B940,000\u2013\u20B950,000), compare this directly against your monthly surplus and emergency buffer.
+\u2022 **Rule of Thumb:** Discretionary tech purchases should not exceed your single-month free surplus unless you have a dedicated tech savings buffer.
+\u2022 **Action Plan:** If the cost exceeds your monthly surplus, allocate 50% of your net monthly surplus into a dedicated savings goal for 2\u20133 months before purchasing.
+
+*Note: This is simulated guidance based on your ExpenseMate financial snapshot.*`;
+      }
+    }
     if (lower2.includes("save") || lower2.includes("saving") || lower2.includes("plan")) {
       return "Here is a simple, structured approach to savings based on what you shared:\n\n1. **The 50/30/20 Guideline:**\n   - **50% Needs:** Essential rent, groceries, transit, utility bills.\n   - **30% Wants:** Dining out, subscriptions, personal leisure.\n   - **20% Savings:** Emergency fund buffer and goal-specific targets.\n\n2. **Actionable Steps:**\n   - Establish an emergency fund covering at least 1\u20133 months of baseline living costs.\n   - Automate a dedicated transfer to your savings on the day your income arrives.\n   - Review recurring discretionary expenses weekly to catch avoidable micro-spending.\n\n*Note: This is general educational guidance for demonstration purposes and not formal financial advice.*";
     }
@@ -93400,6 +93518,315 @@ var aiChatRepository = {
   }
 };
 
+// server/src/repositories/detectedExpenseRepository.ts
+var SELECT_COLUMNS2 = `
+  d.id, d.user_id, d.amount, d.currency, d.merchant, d.transaction_date,
+  d.category_id, d.suggested_category_name, d.payment_method, d.source_app,
+  d.source_app_label, d.detection_status, d.confidence, d.dedupe_key,
+  d.content_hash, d.parser_id, d.confirmed_transaction_id, d.created_at, d.updated_at,
+  c.name AS category_name, c.icon AS category_icon, c.color AS category_color
+`;
+var detectedExpenseRepository = {
+  find(userId, status) {
+    let sql = `
+      SELECT ${SELECT_COLUMNS2}
+      FROM detected_expenses d
+      LEFT JOIN categories c ON d.category_id = c.id
+      WHERE d.user_id = ?
+    `;
+    const params = [userId];
+    if (status) {
+      sql += " AND d.detection_status = ?";
+      params.push(status);
+    }
+    sql += " ORDER BY d.created_at DESC, d.id DESC";
+    return query(sql, params);
+  },
+  findByIdAndUser(id, userId) {
+    return queryOne(
+      `SELECT ${SELECT_COLUMNS2}
+       FROM detected_expenses d
+       LEFT JOIN categories c ON d.category_id = c.id
+       WHERE d.id = ? AND d.user_id = ?`,
+      [id, userId]
+    );
+  },
+  findByDedupeKey(userId, dedupeKey) {
+    return queryOne(
+      `SELECT ${SELECT_COLUMNS2}
+       FROM detected_expenses d
+       LEFT JOIN categories c ON d.category_id = c.id
+       WHERE d.user_id = ? AND d.dedupe_key = ?`,
+      [userId, dedupeKey]
+    );
+  },
+  findByContentHash(userId, contentHash) {
+    return queryOne(
+      `SELECT ${SELECT_COLUMNS2}
+       FROM detected_expenses d
+       LEFT JOIN categories c ON d.category_id = c.id
+       WHERE d.user_id = ? AND d.content_hash = ? LIMIT 1`,
+      [userId, contentHash]
+    );
+  },
+  /**
+   * Idempotent ingest keyed on (user_id, dedupe_key). Repeated or updated
+   * notifications with the same key update the existing row instead of
+   * creating duplicates. Returns whether a new row was created.
+   */
+  upsert(userId, data) {
+    const existing = this.findByDedupeKey(userId, data.dedupe_key);
+    if (existing) {
+      if (existing.detection_status !== "pending_review") {
+        return { record: existing, created: false };
+      }
+      execute(
+        `UPDATE detected_expenses SET
+           amount = ?, currency = ?, merchant = ?, transaction_date = ?,
+           suggested_category_name = COALESCE(?, suggested_category_name),
+           payment_method = COALESCE(?, payment_method),
+           confidence = ?, content_hash = ?, parser_id = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND user_id = ?`,
+        [
+          data.amount,
+          data.currency,
+          data.merchant,
+          data.transaction_date,
+          data.suggested_category_name,
+          data.payment_method,
+          data.confidence,
+          data.content_hash,
+          data.parser_id,
+          existing.id,
+          userId
+        ]
+      );
+      const record2 = this.findByIdAndUser(existing.id, userId);
+      return { record: record2, created: false };
+    }
+    const res = execute(
+      `INSERT INTO detected_expenses
+         (user_id, amount, currency, merchant, transaction_date, category_id,
+          suggested_category_name, payment_method, source_app, source_app_label,
+          detection_status, confidence, dedupe_key, content_hash, parser_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?, ?, ?)`,
+      [
+        userId,
+        data.amount,
+        data.currency,
+        data.merchant,
+        data.transaction_date,
+        data.category_id,
+        data.suggested_category_name,
+        data.payment_method,
+        data.source_app,
+        data.source_app_label,
+        data.confidence,
+        data.dedupe_key,
+        data.content_hash,
+        data.parser_id
+      ]
+    );
+    const record = this.findByIdAndUser(res.lastInsertRowId, userId);
+    if (!record) throw new Error("Failed to create detected expense.");
+    return { record, created: true };
+  },
+  update(id, userId, data) {
+    const existing = this.findByIdAndUser(id, userId);
+    if (!existing) return null;
+    if (existing.detection_status !== "pending_review") return existing;
+    const sets = [];
+    const params = [];
+    if (data.amount !== void 0) {
+      sets.push("amount = ?");
+      params.push(data.amount);
+    }
+    if (data.merchant !== void 0) {
+      sets.push("merchant = ?");
+      params.push(data.merchant);
+    }
+    if (data.transaction_date !== void 0) {
+      sets.push("transaction_date = ?");
+      params.push(data.transaction_date);
+    }
+    if (data.category_id !== void 0) {
+      sets.push("category_id = ?");
+      params.push(data.category_id);
+    }
+    if (data.payment_method !== void 0) {
+      sets.push("payment_method = ?");
+      params.push(data.payment_method);
+    }
+    if (sets.length > 0) {
+      sets.push("updated_at = CURRENT_TIMESTAMP");
+      params.push(id, userId);
+      execute(`UPDATE detected_expenses SET ${sets.join(", ")} WHERE id = ? AND user_id = ?`, params);
+    }
+    return this.findByIdAndUser(id, userId);
+  },
+  setStatus(id, userId, status, confirmedTransactionId = null) {
+    execute(
+      `UPDATE detected_expenses
+       SET detection_status = ?, confirmed_transaction_id = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND user_id = ?`,
+      [status, confirmedTransactionId, id, userId]
+    );
+    return this.findByIdAndUser(id, userId);
+  },
+  delete(id, userId) {
+    const res = execute("DELETE FROM detected_expenses WHERE id = ? AND user_id = ?", [id, userId]);
+    return res.changes > 0;
+  },
+  deleteByStatus(userId, status) {
+    const res = execute("DELETE FROM detected_expenses WHERE user_id = ? AND detection_status = ?", [
+      userId,
+      status
+    ]);
+    return res.changes;
+  },
+  countByStatus(userId) {
+    const rows = query(
+      "SELECT detection_status, COUNT(*) as count FROM detected_expenses WHERE user_id = ? GROUP BY detection_status",
+      [userId]
+    );
+    const result = { pending_review: 0, confirmed: 0, dismissed: 0 };
+    for (const row of rows) {
+      result[row.detection_status] = row.count;
+    }
+    return result;
+  }
+};
+
+// server/src/services/financialContextService.ts
+var financialContextService = {
+  /**
+   * Retrieves strictly isolated financial records for the authenticated user
+   * and calculates key budgeting, savings, cash-flow, and affordability metrics.
+   *
+   * @param userId Authenticated user ID (must come from req.user.id, never user input)
+   * @param currency User's preferred currency symbol (e.g. '₹', '$')
+   */
+  getFinancialSummary(userId, currency = "\u20B9") {
+    const now = /* @__PURE__ */ new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const startOfMonth = `${year}-${month}-01`;
+    const lastDay = new Date(year, now.getMonth() + 1, 0).getDate();
+    const endOfMonth = `${year}-${month}-${String(lastDay).padStart(2, "0")}`;
+    const monthName = now.toLocaleString("en-US", { month: "long", year: "numeric" });
+    const monthRow = queryOne(
+      `SELECT
+         COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS monthly_income,
+         COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS monthly_expenses,
+         COUNT(CASE WHEN type = 'income' THEN 1 END) AS income_count,
+         COUNT(CASE WHEN type = 'expense' THEN 1 END) AS expense_count
+       FROM transactions
+       WHERE user_id = ? AND transaction_date >= ? AND transaction_date <= ?`,
+      [userId, startOfMonth, endOfMonth]
+    );
+    const monthlyIncome = monthRow?.monthly_income || 0;
+    const monthlyExpenses = monthRow?.monthly_expenses || 0;
+    const incomeCount = monthRow?.income_count || 0;
+    const expenseCount = monthRow?.expense_count || 0;
+    const netMonthlySurplus = monthlyIncome - monthlyExpenses;
+    const savingsRate = monthlyIncome > 0 ? Math.round((monthlyIncome - monthlyExpenses) / monthlyIncome * 100) : 0;
+    const categorySpend = query(
+      `SELECT c.name, COALESCE(SUM(t.amount), 0) AS total
+       FROM transactions t
+       JOIN categories c ON t.category_id = c.id
+       WHERE t.user_id = ? AND t.type = 'expense' AND t.transaction_date >= ? AND t.transaction_date <= ?
+       GROUP BY c.name
+       ORDER BY total DESC
+       LIMIT 5`,
+      [userId, startOfMonth, endOfMonth]
+    );
+    const cumulativeRow = queryOne(
+      `SELECT
+         COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS total_income,
+         COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS total_expenses
+       FROM transactions
+       WHERE user_id = ?`,
+      [userId]
+    );
+    const totalHistoricalIncome = cumulativeRow?.total_income || 0;
+    const totalHistoricalExpenses = cumulativeRow?.total_expenses || 0;
+    const cumulativeNetSavings = Math.max(0, totalHistoricalIncome - totalHistoricalExpenses);
+    const budgets = budgetRepository.findByUser(userId);
+    const totalBudgetLimit = budgets.reduce((acc, b) => acc + (b.amount || 0), 0);
+    const totalBudgetSpent = budgets.reduce((acc, b) => acc + (b.spent || 0), 0);
+    const totalBudgetRemaining = Math.max(0, totalBudgetLimit - totalBudgetSpent);
+    const goals = savingsGoalRepository.findByUser(userId);
+    const totalSavingsTarget = goals.reduce((acc, g) => acc + (g.target_amount || 0), 0);
+    const totalSavingsAllocated = goals.reduce((acc, g) => acc + (g.current_amount || 0), 0);
+    const totalSavingsRemainingNeeded = Math.max(0, totalSavingsTarget - totalSavingsAllocated);
+    const pendingDetected = detectedExpenseRepository.find(
+      userId,
+      "pending_review"
+    );
+    const pendingDetectedCount = pendingDetected.length;
+    const pendingDetectedAmount = pendingDetected.reduce((acc, d) => acc + (d.amount || 0), 0);
+    const liquidDiscretionaryBuffer = Math.max(0, netMonthlySurplus - pendingDetectedAmount);
+    const hasIncomeRecords = monthlyIncome > 0 || totalHistoricalIncome > 0;
+    const hasExpenseRecords = monthlyExpenses > 0 || totalHistoricalExpenses > 0;
+    const hasBudgets = budgets.length > 0;
+    const hasGoals = goals.length > 0;
+    const metrics = {
+      currentMonth: monthName,
+      monthlyIncome,
+      monthlyExpenses,
+      netMonthlySurplus,
+      savingsRate,
+      cumulativeNetSavings,
+      totalBudgetLimit,
+      totalBudgetSpent,
+      totalBudgetRemaining,
+      activeBudgetCount: budgets.length,
+      totalSavingsTarget,
+      totalSavingsAllocated,
+      totalSavingsRemainingNeeded,
+      activeGoalsCount: goals.length,
+      pendingDetectedCount,
+      pendingDetectedAmount,
+      liquidDiscretionaryBuffer,
+      hasIncomeRecords,
+      hasExpenseRecords,
+      hasBudgets,
+      hasGoals
+    };
+    const categorySummary = categorySpend.length > 0 ? categorySpend.map((c) => `${c.name}: ${currency}${c.total.toLocaleString()}`).join(", ") : "None recorded this month";
+    const budgetSummary = budgets.length > 0 ? budgets.slice(0, 5).map(
+      (b) => `${b.category_name || "Category"}: ${currency}${(b.spent || 0).toLocaleString()} spent / ${currency}${b.amount.toLocaleString()} limit (${b.percentage || 0}%)`
+    ).join("; ") : "No active budgets configured";
+    const goalSummary = goals.length > 0 ? goals.slice(0, 5).map(
+      (g) => `${g.name}: ${currency}${g.current_amount.toLocaleString()} / ${currency}${g.target_amount.toLocaleString()} (${g.percentage || 0}%)`
+    ).join("; ") : "No savings goals set";
+    const text = `
+=== CONFIRMED USER FINANCIAL SNAPSHOT (CURRENCY: ${currency}) ===
+- Reporting Period: ${monthName}
+- Monthly Confirmed Income: ${currency}${monthlyIncome.toLocaleString()} (${incomeCount} record${incomeCount === 1 ? "" : "s"})
+- Monthly Confirmed Expenses: ${currency}${monthlyExpenses.toLocaleString()} (${expenseCount} record${expenseCount === 1 ? "" : "s"})
+- Net Monthly Cash Flow / Surplus: ${currency}${netMonthlySurplus.toLocaleString()} ${netMonthlySurplus < 0 ? "[DEFICIT WARNING: Spending exceeds income]" : netMonthlySurplus === 0 ? "[BREAK-EVEN]" : "[POSITIVE SURPLUS]"}
+- Current Savings Rate: ${savingsRate}%
+- Cumulative Tracked Net Savings Reserve: ${currency}${cumulativeNetSavings.toLocaleString()}
+- Active Budgets: ${budgets.length} category budgets (${currency}${totalBudgetSpent.toLocaleString()} spent of ${currency}${totalBudgetLimit.toLocaleString()} limit, ${currency}${totalBudgetRemaining.toLocaleString()} remaining headroom)
+  Details: ${budgetSummary}
+- Expense Categories Breakdown: ${categorySummary}
+- Active Savings Goals: ${goals.length} goals (${currency}${totalSavingsAllocated.toLocaleString()} saved towards ${currency}${totalSavingsTarget.toLocaleString()} target)
+  Details: ${goalSummary}
+- Pending Detected Expenses / Upcoming Bills: ${pendingDetectedCount} item${pendingDetectedCount === 1 ? "" : "s"} totaling ${currency}${pendingDetectedAmount.toLocaleString()}
+- Estimated Monthly Discretionary Buffer: ${currency}${liquidDiscretionaryBuffer.toLocaleString()}
+
+DATA RECORD STATUS:
+- Confirmed Income Records: ${hasIncomeRecords ? "Available" : "None recorded"}
+- Confirmed Expense Records: ${hasExpenseRecords ? "Available" : "None recorded"}
+- Active Budgets Configured: ${hasBudgets ? "Yes" : "No"}
+- Savings Goals Configured: ${hasGoals ? "Yes" : "No"}
+NOTE: These figures are pre-calculated server-side strictly from this authenticated user's records.
+`.trim();
+    return { metrics, text };
+  }
+};
+
 // server/src/controllers/aiController.ts
 var MAX_MESSAGE_LENGTH = 2e3;
 var MAX_CONTEXT_MESSAGES = 12;
@@ -93481,12 +93908,23 @@ var aiController = {
         activeSessionId = newSession.id;
       }
       aiChatRepository.addMessage(activeSessionId, "user", trimmedMessage);
-      const reply = await provider.generateReply(trimmedMessage, history);
+      const userCurrency = req.user.currency || "\u20B9";
+      const financialSummary = financialContextService.getFinancialSummary(
+        req.user.id,
+        userCurrency
+      );
+      const systemInstruction = buildPersonalizedSystemInstruction(
+        financialSummary.text,
+        userCurrency
+      );
+      const reply = await provider.generateReply(trimmedMessage, history, systemInstruction);
       aiChatRepository.addMessage(activeSessionId, "assistant", reply);
       return sendSuccess(res, {
         sessionId: activeSessionId,
         provider: provider.name,
-        reply
+        reply,
+        financialContextAttached: true,
+        metrics: financialSummary.metrics
       });
     } catch (err) {
       const safe = safeAIError(err);
@@ -93501,6 +93939,15 @@ var aiController = {
       }
       return sendError(res, safe.code, safe.message, safe.statusCode);
     }
+  },
+  getFinancialContext(req, res) {
+    if (!req.user) return sendError(res, "UNAUTHORIZED", "Authentication required.", 401);
+    const userCurrency = req.user.currency || "\u20B9";
+    const summary = financialContextService.getFinancialSummary(
+      req.user.id,
+      userCurrency
+    );
+    return sendSuccess(res, summary);
   },
   listSessions(req, res) {
     if (!req.user) return sendError(res, "UNAUTHORIZED", "Authentication required.", 401);
@@ -93540,6 +93987,7 @@ var chatLimiter = rateLimit({
   keyGenerator: (req) => `ai:${req.user?.id ?? req.ip ?? "unknown"}`
 });
 router8.post("/chat", chatLimiter, aiController.chat);
+router8.get("/context", aiController.getFinancialContext);
 router8.get("/sessions", aiController.listSessions);
 router8.get("/sessions/:id/messages", aiController.getSessionMessages);
 router8.delete("/sessions/:id", aiController.deleteSession);
@@ -93551,6 +93999,86 @@ var import_express9 = __toESM(require_express2());
 // server/src/controllers/adminController.ts
 var import_fs3 = __toESM(require("fs"));
 var import_path3 = __toESM(require("path"));
+
+// server/src/repositories/feedbackRepository.ts
+var feedbackRepository = {
+  create(userId, data) {
+    const type = data.type || "general";
+    const rating = typeof data.rating === "number" && data.rating >= 1 && data.rating <= 5 ? data.rating : null;
+    const message = (data.message || "").trim();
+    const res = execute(
+      `INSERT INTO feedback (user_id, type, rating, message, status)
+       VALUES (?, ?, ?, ?, 'pending')`,
+      [userId, type, rating, message]
+    );
+    const inserted = this.findById(res.lastInsertRowId);
+    if (!inserted) {
+      throw new Error("Failed to retrieve newly created feedback");
+    }
+    return inserted;
+  },
+  findById(id) {
+    return queryOne(
+      `SELECT f.*, u.name as user_name, u.email as user_email
+       FROM feedback f
+       LEFT JOIN users u ON f.user_id = u.id
+       WHERE f.id = ?`,
+      [id]
+    );
+  },
+  findByUser(userId) {
+    return query(
+      `SELECT f.*, u.name as user_name, u.email as user_email
+       FROM feedback f
+       LEFT JOIN users u ON f.user_id = u.id
+       WHERE f.user_id = ?
+       ORDER BY f.created_at DESC`,
+      [userId]
+    );
+  },
+  findAll(filters = {}) {
+    let sql = `
+      SELECT f.*, u.name as user_name, u.email as user_email
+      FROM feedback f
+      LEFT JOIN users u ON f.user_id = u.id
+      WHERE 1=1
+    `;
+    const params = [];
+    if (filters.status && filters.status !== "all") {
+      sql += " AND f.status = ?";
+      params.push(filters.status);
+    }
+    if (filters.type && filters.type !== "all") {
+      sql += " AND f.type = ?";
+      params.push(filters.type);
+    }
+    if (filters.search && filters.search.trim()) {
+      sql += " AND (f.message LIKE ? OR u.name LIKE ? OR u.email LIKE ?)";
+      const term = `%${filters.search.trim()}%`;
+      params.push(term, term, term);
+    }
+    sql += " ORDER BY f.created_at DESC";
+    return query(sql, params);
+  },
+  updateStatus(id, status, adminNotes) {
+    const existing = this.findById(id);
+    if (!existing) return null;
+    const notes = adminNotes !== void 0 ? adminNotes : existing.admin_notes;
+    execute(
+      `UPDATE feedback
+       SET status = ?, admin_notes = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [status, notes, id]
+    );
+    return this.findById(id);
+  },
+  delete(id) {
+    const res = execute("DELETE FROM feedback WHERE id = ?", [id]);
+    return res.changes > 0;
+  }
+};
+
+// server/src/controllers/adminController.ts
 function formatBytes(bytes) {
   if (bytes === 0) return "0 B";
   const k = 1024;
@@ -93895,10 +94423,62 @@ var adminController = {
     });
   },
   getFeedback(req, res) {
-    return sendSuccess(res, {
-      items: [],
-      note: "No feedback/issue reporting subsystem exists in the current codebase. This is a future enhancement."
-    });
+    try {
+      const { status, type, search } = req.query || {};
+      const items = feedbackRepository.findAll({ status, type, search });
+      return sendSuccess(res, { items, feedback: items });
+    } catch (err) {
+      logger.error("Failed to get admin feedback:", err);
+      return sendError(res, "INTERNAL_ERROR", "Failed to retrieve feedback.", 500);
+    }
+  },
+  updateFeedbackStatus(req, res) {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id) || id <= 0) {
+      return sendError(res, "VALIDATION_ERROR", "Invalid feedback id.", 400);
+    }
+    const { status, admin_notes } = req.body || {};
+    const validStatuses = ["pending", "reviewed", "resolved"];
+    if (!status || !validStatuses.includes(status)) {
+      return sendError(
+        res,
+        "VALIDATION_ERROR",
+        `Status must be one of: ${validStatuses.join(", ")}.`,
+        400
+      );
+    }
+    try {
+      const updated = feedbackRepository.updateStatus(
+        id,
+        status,
+        typeof admin_notes === "string" ? admin_notes.trim() : void 0
+      );
+      if (!updated) {
+        return sendError(res, "NOT_FOUND", "Feedback not found.", 404);
+      }
+      logger.info("Feedback status updated by admin", { feedbackId: id, status });
+      return sendSuccess(res, updated);
+    } catch (err) {
+      logger.error("Failed to update feedback status:", err);
+      return sendError(res, "INTERNAL_ERROR", "Failed to update feedback.", 500);
+    }
+  },
+  deleteFeedback(req, res) {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id) || id <= 0) {
+      return sendError(res, "VALIDATION_ERROR", "Invalid feedback id.", 400);
+    }
+    try {
+      const deleted = feedbackRepository.delete(id);
+      if (!deleted) {
+        return sendError(res, "NOT_FOUND", "Feedback not found or already deleted.", 404);
+      }
+      logger.info("Feedback deleted by admin", { feedbackId: id });
+      return sendSuccess(res, { message: "Feedback deleted successfully." });
+    } catch (err) {
+      logger.error("Failed to delete feedback:", err);
+      return sendError(res, "INTERNAL_ERROR", "Failed to delete feedback.", 500);
+    }
   }
 };
 
@@ -93919,189 +94499,12 @@ router9.post("/ai/test", adminController.testAIConnection);
 router9.post("/backup/create", adminController.createBackup);
 router9.get("/audit-logs", adminController.getAuditLogs);
 router9.get("/feedback", adminController.getFeedback);
+router9.patch("/feedback/:id/status", adminController.updateFeedbackStatus);
+router9.delete("/feedback/:id", adminController.deleteFeedback);
 var admin_default = router9;
 
 // server/src/routes/detectedExpenses.ts
 var import_express10 = __toESM(require_express2());
-
-// server/src/repositories/detectedExpenseRepository.ts
-var SELECT_COLUMNS2 = `
-  d.id, d.user_id, d.amount, d.currency, d.merchant, d.transaction_date,
-  d.category_id, d.suggested_category_name, d.payment_method, d.source_app,
-  d.source_app_label, d.detection_status, d.confidence, d.dedupe_key,
-  d.content_hash, d.parser_id, d.confirmed_transaction_id, d.created_at, d.updated_at,
-  c.name AS category_name, c.icon AS category_icon, c.color AS category_color
-`;
-var detectedExpenseRepository = {
-  find(userId, status) {
-    let sql = `
-      SELECT ${SELECT_COLUMNS2}
-      FROM detected_expenses d
-      LEFT JOIN categories c ON d.category_id = c.id
-      WHERE d.user_id = ?
-    `;
-    const params = [userId];
-    if (status) {
-      sql += " AND d.detection_status = ?";
-      params.push(status);
-    }
-    sql += " ORDER BY d.created_at DESC, d.id DESC";
-    return query(sql, params);
-  },
-  findByIdAndUser(id, userId) {
-    return queryOne(
-      `SELECT ${SELECT_COLUMNS2}
-       FROM detected_expenses d
-       LEFT JOIN categories c ON d.category_id = c.id
-       WHERE d.id = ? AND d.user_id = ?`,
-      [id, userId]
-    );
-  },
-  findByDedupeKey(userId, dedupeKey) {
-    return queryOne(
-      `SELECT ${SELECT_COLUMNS2}
-       FROM detected_expenses d
-       LEFT JOIN categories c ON d.category_id = c.id
-       WHERE d.user_id = ? AND d.dedupe_key = ?`,
-      [userId, dedupeKey]
-    );
-  },
-  findByContentHash(userId, contentHash) {
-    return queryOne(
-      `SELECT ${SELECT_COLUMNS2}
-       FROM detected_expenses d
-       LEFT JOIN categories c ON d.category_id = c.id
-       WHERE d.user_id = ? AND d.content_hash = ? LIMIT 1`,
-      [userId, contentHash]
-    );
-  },
-  /**
-   * Idempotent ingest keyed on (user_id, dedupe_key). Repeated or updated
-   * notifications with the same key update the existing row instead of
-   * creating duplicates. Returns whether a new row was created.
-   */
-  upsert(userId, data) {
-    const existing = this.findByDedupeKey(userId, data.dedupe_key);
-    if (existing) {
-      if (existing.detection_status !== "pending_review") {
-        return { record: existing, created: false };
-      }
-      execute(
-        `UPDATE detected_expenses SET
-           amount = ?, currency = ?, merchant = ?, transaction_date = ?,
-           suggested_category_name = COALESCE(?, suggested_category_name),
-           payment_method = COALESCE(?, payment_method),
-           confidence = ?, content_hash = ?, parser_id = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE id = ? AND user_id = ?`,
-        [
-          data.amount,
-          data.currency,
-          data.merchant,
-          data.transaction_date,
-          data.suggested_category_name,
-          data.payment_method,
-          data.confidence,
-          data.content_hash,
-          data.parser_id,
-          existing.id,
-          userId
-        ]
-      );
-      const record2 = this.findByIdAndUser(existing.id, userId);
-      return { record: record2, created: false };
-    }
-    const res = execute(
-      `INSERT INTO detected_expenses
-         (user_id, amount, currency, merchant, transaction_date, category_id,
-          suggested_category_name, payment_method, source_app, source_app_label,
-          detection_status, confidence, dedupe_key, content_hash, parser_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?, ?, ?, ?)`,
-      [
-        userId,
-        data.amount,
-        data.currency,
-        data.merchant,
-        data.transaction_date,
-        data.category_id,
-        data.suggested_category_name,
-        data.payment_method,
-        data.source_app,
-        data.source_app_label,
-        data.confidence,
-        data.dedupe_key,
-        data.content_hash,
-        data.parser_id
-      ]
-    );
-    const record = this.findByIdAndUser(res.lastInsertRowId, userId);
-    if (!record) throw new Error("Failed to create detected expense.");
-    return { record, created: true };
-  },
-  update(id, userId, data) {
-    const existing = this.findByIdAndUser(id, userId);
-    if (!existing) return null;
-    if (existing.detection_status !== "pending_review") return existing;
-    const sets = [];
-    const params = [];
-    if (data.amount !== void 0) {
-      sets.push("amount = ?");
-      params.push(data.amount);
-    }
-    if (data.merchant !== void 0) {
-      sets.push("merchant = ?");
-      params.push(data.merchant);
-    }
-    if (data.transaction_date !== void 0) {
-      sets.push("transaction_date = ?");
-      params.push(data.transaction_date);
-    }
-    if (data.category_id !== void 0) {
-      sets.push("category_id = ?");
-      params.push(data.category_id);
-    }
-    if (data.payment_method !== void 0) {
-      sets.push("payment_method = ?");
-      params.push(data.payment_method);
-    }
-    if (sets.length > 0) {
-      sets.push("updated_at = CURRENT_TIMESTAMP");
-      params.push(id, userId);
-      execute(`UPDATE detected_expenses SET ${sets.join(", ")} WHERE id = ? AND user_id = ?`, params);
-    }
-    return this.findByIdAndUser(id, userId);
-  },
-  setStatus(id, userId, status, confirmedTransactionId = null) {
-    execute(
-      `UPDATE detected_expenses
-       SET detection_status = ?, confirmed_transaction_id = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND user_id = ?`,
-      [status, confirmedTransactionId, id, userId]
-    );
-    return this.findByIdAndUser(id, userId);
-  },
-  delete(id, userId) {
-    const res = execute("DELETE FROM detected_expenses WHERE id = ? AND user_id = ?", [id, userId]);
-    return res.changes > 0;
-  },
-  deleteByStatus(userId, status) {
-    const res = execute("DELETE FROM detected_expenses WHERE user_id = ? AND detection_status = ?", [
-      userId,
-      status
-    ]);
-    return res.changes;
-  },
-  countByStatus(userId) {
-    const rows = query(
-      "SELECT detection_status, COUNT(*) as count FROM detected_expenses WHERE user_id = ? GROUP BY detection_status",
-      [userId]
-    );
-    const result = { pending_review: 0, confirmed: 0, dismissed: 0 };
-    for (const row of rows) {
-      result[row.detection_status] = row.count;
-    }
-    return result;
-  }
-};
 
 // server/src/services/detectionService.ts
 var ALLOWED_CURRENCIES = ["\u20B9", "$", "\u20AC", "\xA3", "\xA5"];
@@ -94392,19 +94795,148 @@ router10.post("/:id/dismiss", detectedExpenseController.dismiss);
 router10.delete("/:id", detectedExpenseController.remove);
 var detectedExpenses_default = router10;
 
-// server/src/routes/index.ts
+// server/src/routes/feedback.ts
+var import_express11 = __toESM(require_express2());
+
+// server/src/controllers/feedbackController.ts
+var VALID_TYPES = ["general", "bug", "feature", "improvement"];
+var VALID_STATUSES2 = ["pending", "reviewed", "resolved"];
+var MAX_MESSAGE_LENGTH2 = 2e3;
+var feedbackController = {
+  create(req, res) {
+    if (!req.user) {
+      return sendError(res, "UNAUTHORIZED", "Authentication required.", 401);
+    }
+    const { type = "general", rating, message } = req.body || {};
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return sendError(res, "VALIDATION_ERROR", "A feedback message is required.", 400);
+    }
+    const trimmed = message.trim();
+    if (trimmed.length > MAX_MESSAGE_LENGTH2) {
+      return sendError(
+        res,
+        "VALIDATION_ERROR",
+        `Message cannot exceed ${MAX_MESSAGE_LENGTH2} characters.`,
+        400
+      );
+    }
+    const normalizedType = VALID_TYPES.includes(type) ? type : "general";
+    let numericRating = null;
+    if (rating !== void 0 && rating !== null) {
+      const parsed = Number(rating);
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 5) {
+        numericRating = parsed;
+      }
+    }
+    try {
+      const feedback = feedbackRepository.create(req.user.id, {
+        type: normalizedType,
+        rating: numericRating,
+        message: trimmed
+      });
+      logger.info("User feedback submitted", {
+        userId: req.user.id,
+        feedbackId: feedback.id,
+        type: normalizedType
+      });
+      return sendSuccess(res, feedback, 201);
+    } catch (err) {
+      logger.error("Failed to create feedback:", err);
+      return sendError(res, "INTERNAL_ERROR", "Could not save your feedback. Please try again.", 500);
+    }
+  },
+  getMyFeedback(req, res) {
+    if (!req.user) {
+      return sendError(res, "UNAUTHORIZED", "Authentication required.", 401);
+    }
+    try {
+      const feedbacks = feedbackRepository.findByUser(req.user.id);
+      return sendSuccess(res, feedbacks);
+    } catch (err) {
+      logger.error("Failed to get user feedback:", err);
+      return sendError(res, "INTERNAL_ERROR", "Failed to retrieve feedback.", 500);
+    }
+  },
+  adminList(req, res) {
+    try {
+      const { status, type, search } = req.query;
+      const feedbacks = feedbackRepository.findAll({ status, type, search });
+      return sendSuccess(res, feedbacks);
+    } catch (err) {
+      logger.error("Failed to list admin feedback:", err);
+      return sendError(res, "INTERNAL_ERROR", "Failed to retrieve feedback list.", 500);
+    }
+  },
+  adminUpdateStatus(req, res) {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id) || id <= 0) {
+      return sendError(res, "VALIDATION_ERROR", "Invalid feedback id.", 400);
+    }
+    const { status, admin_notes } = req.body || {};
+    if (!status || !VALID_STATUSES2.includes(status)) {
+      return sendError(
+        res,
+        "VALIDATION_ERROR",
+        `Status must be one of: ${VALID_STATUSES2.join(", ")}.`,
+        400
+      );
+    }
+    try {
+      const updated = feedbackRepository.updateStatus(
+        id,
+        status,
+        typeof admin_notes === "string" ? admin_notes.trim() : void 0
+      );
+      if (!updated) {
+        return sendError(res, "NOT_FOUND", "Feedback not found.", 404);
+      }
+      logger.info("Feedback status updated by admin", { feedbackId: id, status });
+      return sendSuccess(res, updated);
+    } catch (err) {
+      logger.error("Failed to update feedback status:", err);
+      return sendError(res, "INTERNAL_ERROR", "Failed to update feedback.", 500);
+    }
+  },
+  adminDelete(req, res) {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id) || id <= 0) {
+      return sendError(res, "VALIDATION_ERROR", "Invalid feedback id.", 400);
+    }
+    try {
+      const deleted = feedbackRepository.delete(id);
+      if (!deleted) {
+        return sendError(res, "NOT_FOUND", "Feedback not found or already deleted.", 404);
+      }
+      logger.info("Feedback deleted by admin", { feedbackId: id });
+      return sendSuccess(res, { message: "Feedback deleted successfully." });
+    } catch (err) {
+      logger.error("Failed to delete feedback:", err);
+      return sendError(res, "INTERNAL_ERROR", "Failed to delete feedback.", 500);
+    }
+  }
+};
+
+// server/src/routes/feedback.ts
 var router11 = (0, import_express11.Router)();
-router11.use("/auth", auth_default);
-router11.use("/dashboard", dashboard_default);
-router11.use("/transactions", transactions_default);
-router11.use("/categories", categories_default);
-router11.use("/budgets", budgets_default);
-router11.use("/savings-goals", savingsGoals_default);
-router11.use("/analytics", analytics_default);
-router11.use("/ai", ai_default);
-router11.use("/admin", admin_default);
-router11.use("/detected-expenses", detectedExpenses_default);
-var routes_default = router11;
+router11.use(requireAuth);
+router11.post("/", feedbackController.create);
+router11.get("/my", feedbackController.getMyFeedback);
+var feedback_default = router11;
+
+// server/src/routes/index.ts
+var router12 = (0, import_express12.Router)();
+router12.use("/auth", auth_default);
+router12.use("/dashboard", dashboard_default);
+router12.use("/transactions", transactions_default);
+router12.use("/categories", categories_default);
+router12.use("/budgets", budgets_default);
+router12.use("/savings-goals", savingsGoals_default);
+router12.use("/analytics", analytics_default);
+router12.use("/ai", ai_default);
+router12.use("/admin", admin_default);
+router12.use("/detected-expenses", detectedExpenses_default);
+router12.use("/feedback", feedback_default);
+var routes_default = router12;
 
 // server/src/middleware/errorHandler.ts
 function errorHandler(err, req, res, next) {
@@ -94417,7 +94949,7 @@ function errorHandler(err, req, res, next) {
 
 // server/src/app.ts
 function createApp() {
-  const app2 = (0, import_express12.default)();
+  const app2 = (0, import_express13.default)();
   const allowedOrigins = /* @__PURE__ */ new Set([...config.clientOrigins, ...config.nativeOrigins]);
   const isProduction = config.env === "production";
   app2.use(
@@ -94431,9 +94963,9 @@ function createApp() {
       credentials: true
     })
   );
-  app2.use(import_express12.default.json({ limit: "1mb" }));
-  app2.use(import_express12.default.urlencoded({ extended: true }));
-  app2.get(["/api/health", "/health"], (req, res) => {
+  app2.use(import_express13.default.json({ limit: "1mb" }));
+  app2.use(import_express13.default.urlencoded({ extended: true }));
+  app2.get(["/api/health", "/health", "/api/v1/health", "/v1/health"], (req, res) => {
     res.json({
       status: "healthy",
       app: "ExpenseMate API",
@@ -94453,7 +94985,7 @@ function createApp() {
   if (config.serveClient) {
     const clientDist = import_path4.default.resolve(__dirname, "../../client/dist");
     if (import_fs4.default.existsSync(clientDist)) {
-      app2.use(import_express12.default.static(clientDist));
+      app2.use(import_express13.default.static(clientDist));
       app2.get("*", (req, res, next) => {
         if (req.path.startsWith("/api")) return next();
         res.sendFile(import_path4.default.join(clientDist, "index.html"));
@@ -94648,6 +95180,27 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_hash ON password_reset_tokens(token_hash);
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens(user_id);
+    `
+  },
+  {
+    name: "006_user_feedback.sql",
+    sql: `
+CREATE TABLE IF NOT EXISTS feedback (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  type TEXT NOT NULL DEFAULT 'general',
+  rating INTEGER,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  admin_notes TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedback_user ON feedback(user_id);
+CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback(status);
+CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback(created_at);
     `
   }
 ];
