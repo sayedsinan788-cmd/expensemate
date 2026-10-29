@@ -16,6 +16,7 @@ const ADMIN_TAB_TITLES: Record<string, string> = {
   overview: 'Overview',
   users: 'User Management',
   categories: 'Categories',
+  feedback: 'User Feedback',
   ai: 'AI Configuration',
   system: 'System Health',
   audit: 'Security & Audit Logs',
@@ -47,6 +48,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         'savings-goals': 'Goals',
         analytics: 'Analytics',
         'ai-assistant': 'AI Advisor',
+        feedback: 'Feedback',
         profile: 'Profile',
         settings: 'Settings',
       };
@@ -61,6 +63,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       'savings-goals': 'Savings Goals Tracker',
       analytics: 'Financial Analytics & Insights',
       'ai-assistant': 'AI Financial Assistant',
+      feedback: 'Feedback & Suggestions',
       profile: 'Account Profile',
       settings: 'System & Security Settings',
     };

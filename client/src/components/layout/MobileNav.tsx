@@ -18,6 +18,7 @@ import {
   Activity,
   Sun,
   Moon,
+  MessageSquarePlus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -51,6 +52,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'users', label: 'User Management', icon: Users },
     { id: 'categories', label: 'Categories', icon: Tags },
+    { id: 'feedback', label: 'User Feedback', icon: MessageSquarePlus },
     { id: 'ai', label: 'AI Configuration', icon: Sparkles },
     { id: 'system', label: 'System Health', icon: Activity },
     { id: 'audit', label: 'Security & Audit Logs', icon: ShieldCheck },
@@ -66,6 +68,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'ai-assistant', label: 'AI Assistant', icon: Bot, isAi: true },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin Portal', icon: ShieldCheck, isAi: false }] : []),
+    { id: 'feedback', label: 'Feedback', icon: MessageSquarePlus },
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
