@@ -17,6 +17,7 @@ import {
   Tags,
   Sparkles,
   Activity,
+  MessageSquarePlus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -46,6 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'users', label: 'User Management', icon: Users },
     { id: 'categories', label: 'Categories', icon: Tags },
+    { id: 'feedback', label: 'Feedback Monitoring', icon: MessageSquarePlus },
     { id: 'ai', label: 'AI Configuration', icon: Sparkles },
     { id: 'system', label: 'System Health', icon: Activity },
     { id: 'audit', label: 'Security & Audit Logs', icon: ShieldCheck },
@@ -64,6 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   const userSecondaryNavItems = [
+    { id: 'feedback', label: 'Feedback', icon: MessageSquarePlus },
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];

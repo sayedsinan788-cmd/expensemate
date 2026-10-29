@@ -491,7 +491,23 @@ export const api = {
       return { blob, filename };
     },
     getAuditLogs: () => request('/admin/audit-logs', {}, { cache: false }),
-    getFeedback: () => request('/admin/feedback', {}, { cache: false }),
+    getFeedback: (params?: { status?: string; type?: string; search?: string }) => {
+      const q = new URLSearchParams();
+      if (params?.status) q.append('status', params.status);
+      if (params?.type) q.append('type', params.type);
+      if (params?.search) q.append('search', params.search);
+      const qs = q.toString() ? `?${q.toString()}` : '';
+      return request(`/admin/feedback${qs}`, {}, { cache: false });
+    },
+    updateFeedbackStatus: (id: number, payload: { status: string; admin_notes?: string }) =>
+      request(`/admin/feedback/${id}/status`, { method: 'PATCH', body: JSON.stringify(payload) }),
+    deleteFeedback: (id: number) =>
+      request(`/admin/feedback/${id}`, { method: 'DELETE' }),
+  },
+  feedback: {
+    submit: (payload: { type: string; rating?: number | null; message: string }) =>
+      request('/feedback', { method: 'POST', body: JSON.stringify(payload) }),
+    getMyFeedback: () => request('/feedback/my', {}, { cache: false }),
   },
 };
 

@@ -21,6 +21,8 @@ router.post('/ai/test', adminController.testAIConnection);
 router.post('/backup/create', adminController.createBackup);
 router.get('/audit-logs', adminController.getAuditLogs);
 router.get('/feedback', adminController.getFeedback);
+router.patch('/feedback/:id/status', adminController.updateFeedbackStatus);
+router.delete('/feedback/:id', adminController.deleteFeedback);
 
 export default router;
 

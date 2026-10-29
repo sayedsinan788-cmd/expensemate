@@ -250,13 +250,12 @@ describe('Admin Interface Backend & Security Tests', () => {
       expect(res.body.data.note).toContain('No audit log storage is configured');
     });
 
-    it('returns honest response identifying feedback as an unimplemented subsystem', () => {
-      const req: any = { user: adminUser };
+    it('returns feedback items list for administrator', () => {
+      const req: any = { user: adminUser, query: {} };
       const res = mockResponse();
       adminController.getFeedback(req, res);
       expect(res.statusCode).toBe(200);
-      expect(res.body.data.items).toEqual([]);
-      expect(res.body.data.note).toContain('No feedback/issue reporting subsystem exists');
+      expect(Array.isArray(res.body.data.items)).toBe(true);
     });
   });
 });

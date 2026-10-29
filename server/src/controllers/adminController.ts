@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { userRepository } from '../repositories/userRepository';
 import { categoryRepository } from '../repositories/categoryRepository';
+import { feedbackRepository, FeedbackStatus } from '../repositories/feedbackRepository';
 import { getActiveDbPath, getDatabase, persistDatabase, queryOne } from '../config/database';
 import { config } from '../config';
 import { getAIProvider } from '../ai/providers';
@@ -415,10 +416,70 @@ export const adminController = {
   },
 
   getFeedback(req: Request, res: Response) {
-    return sendSuccess(res, {
-      items: [],
-      note: 'No feedback/issue reporting subsystem exists in the current codebase. This is a future enhancement.',
-    });
+    try {
+      const { status, type, search } = (req.query || {}) as { status?: string; type?: string; search?: string };
+      const items = feedbackRepository.findAll({ status, type, search });
+      return sendSuccess(res, { items });
+    } catch (err: any) {
+      logger.error('Failed to get admin feedback:', err);
+      return sendError(res, 'INTERNAL_ERROR', 'Failed to retrieve feedback.', 500);
+    }
+  },
+
+  updateFeedbackStatus(req: Request, res: Response) {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id) || id <= 0) {
+      return sendError(res, 'VALIDATION_ERROR', 'Invalid feedback id.', 400);
+    }
+
+    const { status, admin_notes } = req.body || {};
+    const validStatuses: FeedbackStatus[] = ['pending', 'reviewed', 'resolved'];
+    if (!status || !validStatuses.includes(status as FeedbackStatus)) {
+      return sendError(
+        res,
+        'VALIDATION_ERROR',
+        `Status must be one of: ${validStatuses.join(', ')}.`,
+        400
+      );
+    }
+
+    try {
+      const updated = feedbackRepository.updateStatus(
+        id,
+        status as FeedbackStatus,
+        typeof admin_notes === 'string' ? admin_notes.trim() : undefined
+      );
+
+      if (!updated) {
+        return sendError(res, 'NOT_FOUND', 'Feedback not found.', 404);
+      }
+
+      logger.info('Feedback status updated by admin', { feedbackId: id, status });
+      return sendSuccess(res, updated);
+    } catch (err: any) {
+      logger.error('Failed to update feedback status:', err);
+      return sendError(res, 'INTERNAL_ERROR', 'Failed to update feedback.', 500);
+    }
+  },
+
+  deleteFeedback(req: Request, res: Response) {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id) || id <= 0) {
+      return sendError(res, 'VALIDATION_ERROR', 'Invalid feedback id.', 400);
+    }
+
+    try {
+      const deleted = feedbackRepository.delete(id);
+      if (!deleted) {
+        return sendError(res, 'NOT_FOUND', 'Feedback not found or already deleted.', 404);
+      }
+
+      logger.info('Feedback deleted by admin', { feedbackId: id });
+      return sendSuccess(res, { message: 'Feedback deleted successfully.' });
+    } catch (err: any) {
+      logger.error('Failed to delete feedback:', err);
+      return sendError(res, 'INTERNAL_ERROR', 'Failed to delete feedback.', 500);
+    }
   },
 };
 

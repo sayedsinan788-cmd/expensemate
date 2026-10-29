@@ -185,3 +185,27 @@ export interface IngestDetectedExpensePayload {
   content_hash?: string | null;
   parser_id?: string | null;
 }
+
+export type FeedbackType = 'general' | 'bug' | 'feature' | 'improvement';
+export type FeedbackStatus = 'pending' | 'reviewed' | 'resolved';
+
+export interface FeedbackItem {
+  id: number;
+  user_id: number;
+  user_name?: string;
+  user_email?: string;
+  type: FeedbackType;
+  rating: number | null;
+  message: string;
+  status: FeedbackStatus;
+  admin_notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateFeedbackPayload {
+  type: FeedbackType;
+  rating?: number | null;
+  message: string;
+}
+

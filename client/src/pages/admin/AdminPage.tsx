@@ -22,6 +22,13 @@ import {
   Trash2,
   Users,
   XCircle,
+  MessageSquarePlus,
+  Star,
+  Bug,
+  Lightbulb,
+  TrendingUp,
+  MessageCircle,
+  Clock,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -34,9 +41,10 @@ import { Badge } from '../../components/common/Badge';
 import { Modal } from '../../components/common/Modal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { CategoryIcon } from '../../components/common/CategoryIcon';
+import { FeedbackItem, FeedbackStatus, FeedbackType } from '../../types';
 import './AdminPage.css';
 
-export type AdminTab = 'overview' | 'users' | 'categories' | 'ai' | 'system' | 'audit' | 'settings';
+export type AdminTab = 'overview' | 'users' | 'categories' | 'feedback' | 'ai' | 'system' | 'audit' | 'settings';
 type StatusTone = 'good' | 'warn' | 'bad' | 'muted';
 
 export interface AdminPageProps {
@@ -130,6 +138,7 @@ const NAV_ITEMS: Array<{ id: AdminTab; label: string; icon: LucideIcon }> = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'users', label: 'User Management', icon: Users },
   { id: 'categories', label: 'Categories', icon: Tags },
+  { id: 'feedback', label: 'User Feedback', icon: MessageSquarePlus },
   { id: 'ai', label: 'AI Configuration', icon: Sparkles },
   { id: 'system', label: 'System Health', icon: Activity },
   { id: 'audit', label: 'Security & Audit Logs', icon: ShieldCheck },
@@ -302,24 +311,57 @@ export const AdminPage: React.FC<AdminPageProps> = ({ activeTab, onTabChange }) 
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [passwordSaving, setPasswordSaving] = useState(false);
 
+  const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [feedbackStatusFilter, setFeedbackStatusFilter] = useState<'all' | 'pending' | 'reviewed' | 'resolved'>('all');
+  const [feedbackTypeFilter, setFeedbackTypeFilter] = useState<'all' | 'general' | 'bug' | 'feature' | 'improvement'>('all');
+  const [feedbackSearch, setFeedbackSearch] = useState('');
+  const [selectedFeedback, setSelectedFeedback] = useState<FeedbackItem | null>(null);
+  const [editStatus, setEditStatus] = useState<FeedbackStatus>('pending');
+  const [editAdminNotes, setEditAdminNotes] = useState('');
+  const [savingFeedback, setSavingFeedback] = useState(false);
+  const [deleteFeedbackTarget, setDeleteFeedbackTarget] = useState<FeedbackItem | null>(null);
+
+  const loadFeedbacks = useCallback(async () => {
+    if (!isAdmin) return;
+    setFeedbackLoading(true);
+    try {
+      const res: any = await api.admin.getFeedback({
+        status: feedbackStatusFilter,
+        type: feedbackTypeFilter,
+        search: feedbackSearch,
+      });
+      setFeedbacks((res?.items || []) as FeedbackItem[]);
+    } catch (err) {
+      console.error('Failed to load feedback:', err);
+    } finally {
+      setFeedbackLoading(false);
+    }
+  }, [isAdmin, feedbackStatusFilter, feedbackTypeFilter, feedbackSearch]);
+
   const loadAll = useCallback(async () => {
     if (!isAdmin) return;
     setLoading(true);
     setError(null);
     setAiTest(null);
 
-    const [overviewRes, usersRes, categoriesRes, healthRes, auditRes] = await Promise.allSettled([
+    const [overviewRes, usersRes, categoriesRes, healthRes, auditRes, feedbackRes] = await Promise.allSettled([
       api.admin.getOverview(),
       api.admin.getUsers(),
       api.admin.getCategories(),
       api.admin.getSystemHealth(),
       api.admin.getAuditLogs(),
+      api.admin.getFeedback({ status: feedbackStatusFilter, type: feedbackTypeFilter, search: feedbackSearch }),
     ]);
 
     if (overviewRes.status === 'fulfilled') setOverview(overviewRes.value as OverviewData);
     if (usersRes.status === 'fulfilled') setUsers(usersRes.value as AdminUser[]);
     if (categoriesRes.status === 'fulfilled') setCategories(categoriesRes.value as AdminCategory[]);
     if (auditRes.status === 'fulfilled') setAudit(auditRes.value as AuditData);
+    if (feedbackRes.status === 'fulfilled') {
+      const fData: any = feedbackRes.value;
+      setFeedbacks((fData?.items || []) as FeedbackItem[]);
+    }
 
     if (healthRes.status === 'fulfilled') {
       setHealth(healthRes.value as SystemHealth);
@@ -342,6 +384,48 @@ export const AdminPage: React.FC<AdminPageProps> = ({ activeTab, onTabChange }) 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (tab === 'feedback') {
+      loadFeedbacks();
+    }
+  }, [tab, loadFeedbacks]);
+
+  const handleOpenFeedbackModal = (item: FeedbackItem) => {
+    setSelectedFeedback(item);
+    setEditStatus(item.status);
+    setEditAdminNotes(item.admin_notes || '');
+  };
+
+  const handleSaveFeedbackStatus = async () => {
+    if (!selectedFeedback) return;
+    setSavingFeedback(true);
+    try {
+      await api.admin.updateFeedbackStatus(selectedFeedback.id, {
+        status: editStatus,
+        admin_notes: editAdminNotes,
+      });
+      notify('success', 'Feedback status updated.');
+      setSelectedFeedback(null);
+      loadFeedbacks();
+    } catch (err) {
+      notify('error', errorMessage(err, 'Failed to update feedback status.'));
+    } finally {
+      setSavingFeedback(false);
+    }
+  };
+
+  const performDeleteFeedback = async () => {
+    if (!deleteFeedbackTarget) return;
+    try {
+      await api.admin.deleteFeedback(deleteFeedbackTarget.id);
+      notify('success', 'Feedback deleted.');
+      setDeleteFeedbackTarget(null);
+      loadFeedbacks();
+    } catch (err) {
+      notify('error', errorMessage(err, 'Failed to delete feedback.'));
+    }
+  };
 
   useEffect(() => {
     if (!flash) return;
@@ -1193,10 +1277,193 @@ export const AdminPage: React.FC<AdminPageProps> = ({ activeTab, onTabChange }) 
     </div>
   );
 
+  const feedbackTab = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div className="admin-stat-grid">
+        <MetricCard
+          label="Total Submissions"
+          value={feedbacks.length.toLocaleString()}
+          hint="All user feedback"
+          icon={<MessageSquarePlus size={18} />}
+        />
+        <MetricCard
+          label="Pending Review"
+          value={feedbacks.filter((f) => f.status === 'pending').length.toLocaleString()}
+          hint="Awaiting admin action"
+          icon={<Clock size={18} />}
+        />
+        <MetricCard
+          label="Resolved / Addressed"
+          value={feedbacks.filter((f) => f.status === 'resolved').length.toLocaleString()}
+          hint="Completed items"
+          icon={<CheckCircle2 size={18} />}
+        />
+        <MetricCard
+          label="Bug Reports"
+          value={feedbacks.filter((f) => f.type === 'bug').length.toLocaleString()}
+          hint="Reported bugs"
+          icon={<Bug size={18} />}
+        />
+      </div>
+
+      <Card
+        title="Feedback Monitoring"
+        subtitle={`${feedbacks.length} submission${feedbacks.length === 1 ? '' : 's'}`}
+        action={
+          <div className="admin-toolbar" style={{ flexWrap: 'wrap', gap: '8px' }}>
+            <div className="admin-search" style={{ minWidth: '180px' }}>
+              <Search size={14} />
+              <input
+                value={feedbackSearch}
+                onChange={(e) => setFeedbackSearch(e.target.value)}
+                placeholder="Search feedback..."
+                aria-label="Search feedback"
+              />
+            </div>
+            <select
+              className="admin-select"
+              value={feedbackTypeFilter}
+              onChange={(e) => setFeedbackTypeFilter(e.target.value as any)}
+              aria-label="Filter by type"
+            >
+              <option value="all">All Categories</option>
+              <option value="general">General</option>
+              <option value="bug">Bug Reports</option>
+              <option value="feature">Feature Requests</option>
+              <option value="improvement">Improvements</option>
+            </select>
+            <select
+              className="admin-select"
+              value={feedbackStatusFilter}
+              onChange={(e) => setFeedbackStatusFilter(e.target.value as any)}
+              aria-label="Filter by status"
+            >
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="reviewed">In Review</option>
+              <option value="resolved">Resolved</option>
+            </select>
+            <Button variant="secondary" size="sm" onClick={loadFeedbacks} loading={feedbackLoading} icon={<RefreshCw size={13} />}>
+              Refresh
+            </Button>
+          </div>
+        }
+      >
+        {feedbacks.length > 0 ? (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Category</th>
+                  <th>Rating</th>
+                  <th>Message</th>
+                  <th>Status</th>
+                  <th>Submitted</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {feedbacks.map((item) => (
+                  <tr key={item.id}>
+                    <td data-label="User">
+                      <div className="admin-user-cell">
+                        <div className="admin-avatar">{initialFor(item.user_name || 'User')}</div>
+                        <div>
+                          <div className="admin-user-name">{item.user_name || 'Anonymous User'}</div>
+                          <div className="admin-user-email">{item.user_email || '—'}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Category">
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', textTransform: 'capitalize' }}>
+                        {item.type === 'bug' && <Bug size={14} style={{ color: '#ef4444' }} />}
+                        {item.type === 'feature' && <Lightbulb size={14} style={{ color: '#f59e0b' }} />}
+                        {item.type === 'improvement' && <TrendingUp size={14} style={{ color: '#3b82f6' }} />}
+                        {item.type === 'general' && <MessageCircle size={14} style={{ color: '#10b981' }} />}
+                        <span>{item.type}</span>
+                      </span>
+                    </td>
+                    <td data-label="Rating">
+                      {item.rating ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#f59e0b', fontSize: '12px' }}>
+                          <Star size={13} fill="#f59e0b" />
+                          <span>{item.rating}/5</span>
+                        </span>
+                      ) : (
+                        <span style={{ color: 'var(--text-dim)', fontSize: '12px' }}>—</span>
+                      )}
+                    </td>
+                    <td data-label="Message" style={{ maxWidth: '280px' }}>
+                      <div style={{ fontSize: '13px', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.message}>
+                        {item.message}
+                      </div>
+                      {item.admin_notes && (
+                        <div style={{ fontSize: '11px', color: 'var(--ai-primary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <span>Note: {item.admin_notes}</span>
+                        </div>
+                      )}
+                    </td>
+                    <td data-label="Status">
+                      {item.status === 'resolved' ? (
+                        <Badge variant="income">Resolved</Badge>
+                      ) : item.status === 'reviewed' ? (
+                        <Badge variant="ai">In Review</Badge>
+                      ) : (
+                        <Badge variant="warning">Pending</Badge>
+                      )}
+                    </td>
+                    <td data-label="Submitted">
+                      <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
+                        {formatDate(item.created_at)}
+                      </span>
+                    </td>
+                    <td data-label="Actions" style={{ textAlign: 'right' }}>
+                      <div className="admin-actions">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => handleOpenFeedbackModal(item)}
+                          title="Review & Respond"
+                        >
+                          Review
+                        </Button>
+                        <button
+                          type="button"
+                          className="admin-icon-button danger"
+                          onClick={() => setDeleteFeedbackTarget(item)}
+                          title="Delete feedback"
+                          aria-label={`Delete feedback from ${item.user_name || 'user'}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="admin-empty">
+            <MessageSquarePlus size={24} className="admin-empty-icon" />
+            <h3 className="admin-empty-title">No feedback found</h3>
+            <p className="admin-empty-text">
+              {feedbackSearch || feedbackStatusFilter !== 'all' || feedbackTypeFilter !== 'all'
+                ? 'Try adjusting your filters or search query.'
+                : 'Users have not submitted any feedback yet.'}
+            </p>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+
   const tabContent: Record<AdminTab, React.ReactNode> = {
     overview: overviewTab,
     users: usersTab,
     categories: categoriesTab,
+    feedback: feedbackTab,
     ai: aiTab,
     system: systemTab,
     audit: auditTab,
@@ -1391,6 +1658,124 @@ export const AdminPage: React.FC<AdminPageProps> = ({ activeTab, onTabChange }) 
         }
         confirmText="Delete category"
         loading={loading}
+      />
+
+      <Modal
+        isOpen={Boolean(selectedFeedback)}
+        onClose={() => setSelectedFeedback(null)}
+        title="Review User Feedback"
+      >
+        {selectedFeedback && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: '12px', borderBottom: '1px solid var(--border-subtle)' }}>
+              <div>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-main)' }}>
+                  {selectedFeedback.user_name || 'User'}
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  {selectedFeedback.user_email || '—'} • {formatDate(selectedFeedback.created_at)}
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', textTransform: 'capitalize', color: 'var(--text-muted)' }}>
+                  {selectedFeedback.type}
+                </span>
+                {selectedFeedback.rating && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#f59e0b', fontSize: '12px', fontWeight: 600 }}>
+                    <Star size={13} fill="#f59e0b" />
+                    <span>{selectedFeedback.rating}/5</span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                User Message
+              </label>
+              <div
+                style={{
+                  marginTop: '6px',
+                  padding: '12px 14px',
+                  borderRadius: 'var(--radius-sm)',
+                  backgroundColor: 'var(--bg-card-hover)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-main)',
+                  fontSize: '13px',
+                  lineHeight: 1.6,
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {selectedFeedback.message}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="admin-feedback-status" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+                Update Status
+              </label>
+              <select
+                id="admin-feedback-status"
+                className="admin-select"
+                style={{ width: '100%', height: '38px', padding: '0 10px' }}
+                value={editStatus}
+                onChange={(e) => setEditStatus(e.target.value as FeedbackStatus)}
+              >
+                <option value="pending">Pending (Awaiting Action)</option>
+                <option value="reviewed">In Review (Investigating)</option>
+                <option value="resolved">Resolved (Addressed)</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="admin-feedback-notes" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+                Admin Notes / Action Taken (Visible to user)
+              </label>
+              <textarea
+                id="admin-feedback-notes"
+                rows={3}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border-subtle)',
+                  backgroundColor: 'var(--bg-input)',
+                  color: 'var(--text-main)',
+                  fontSize: '13px',
+                  lineHeight: 1.5,
+                  resize: 'vertical',
+                  boxSizing: 'border-box',
+                }}
+                placeholder="e.g. Fixed in release v1.4, or We are working on this feature."
+                value={editAdminNotes}
+                onChange={(e) => setEditAdminNotes(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
+              <Button variant="secondary" onClick={() => setSelectedFeedback(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" loading={savingFeedback} onClick={handleSaveFeedbackStatus}>
+                Save Changes
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteFeedbackTarget)}
+        onClose={() => setDeleteFeedbackTarget(null)}
+        onConfirm={performDeleteFeedback}
+        title="Delete user feedback?"
+        message={
+          deleteFeedbackTarget
+            ? `Are you sure you want to delete this feedback from "${deleteFeedbackTarget.user_name || 'User'}"? This action cannot be undone.`
+            : ''
+        }
+        confirmText="Delete feedback"
+        danger
       />
     </div>
   );

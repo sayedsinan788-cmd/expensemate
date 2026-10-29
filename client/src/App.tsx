@@ -13,6 +13,7 @@ import { AIAssistantPage } from './pages/ai-assistant/AIAssistantPage';
 import { DetectedExpensesPage } from './pages/detected-expenses/DetectedExpensesPage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { SettingsPage } from './pages/settings/SettingsPage';
+import { FeedbackPage } from './pages/feedback/FeedbackPage';
 import { AdminPage, type AdminTab } from './pages/admin/AdminPage';
 import { AppLayout } from './components/layout/AppLayout';
 import { TransactionModal } from './pages/transactions/TransactionModal';
@@ -178,6 +179,8 @@ function AppContent() {
         return <ProfilePage key={refreshTrigger} />;
       case 'settings':
         return <SettingsPage key={refreshTrigger} />;
+      case 'feedback':
+        return <FeedbackPage key={refreshTrigger} />;
       case 'admin':
         return <AdminPage key={refreshTrigger} activeTab={adminTab} onTabChange={setAdminTab} />;
       default:

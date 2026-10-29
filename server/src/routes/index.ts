@@ -9,6 +9,7 @@ import analyticsRoutes from './analytics';
 import aiRoutes from './ai';
 import adminRoutes from './admin';
 import detectedExpenseRoutes from './detectedExpenses';
+import feedbackRoutes from './feedback';
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use('/analytics', analyticsRoutes);
 router.use('/ai', aiRoutes);
 router.use('/admin', adminRoutes);
 router.use('/detected-expenses', detectedExpenseRoutes);
+router.use('/feedback', feedbackRoutes);
 
 export default router;
