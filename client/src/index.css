@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    ExpenseMate — Modern FinTech Design System & Tokens
    ========================================================================== */
 
@@ -21,6 +21,9 @@
   --income-color: #10b981;
   --income-bg: rgba(16, 185, 129, 0.12);
   --income-border: rgba(16, 185, 129, 0.25);
+
+  --primary-color: #10b981;
+  --primary-contrast: #ffffff;
 
   /* Expense (Coral / Rose) */
   --expense-color: #f43f5e;
@@ -50,36 +53,45 @@
 }
 
 /* Dark Theme (Default) */
+:root,
 [data-theme='dark'] {
-  --bg-app: #080c14;
-  --bg-card: rgba(15, 23, 42, 0.75);
-  --bg-card-solid: #0f172a;
+  --bg-app: #080d16;
+  --bg-surface: #0f1726;
+  --bg-card: rgba(15, 23, 38, 0.75);
+  --bg-card-solid: #0f1726;
   --bg-card-hover: rgba(30, 41, 59, 0.7);
-  --bg-input: rgba(15, 23, 42, 0.6);
+  --bg-input: rgba(15, 23, 38, 0.6);
   --bg-sidebar: #090e17;
-  --bg-modal: #0f172a;
+  --bg-modal: #0f1726;
   --bg-badge: rgba(255, 255, 255, 0.06);
 
   --text-main: #f8fafc;
+  --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
   --text-dim: #64748b;
 
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-subtle: #263244;
   --border-medium: rgba(255, 255, 255, 0.15);
   --border-focus: #10b981;
+
+  --btn-primary-bg: #10b981;
+  --btn-primary-text: #ffffff;
+  --btn-secondary-bg: var(--bg-card);
+  --btn-secondary-text: var(--text-main);
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.6);
   --shadow-glow: 0 0 25px rgba(16, 185, 129, 0.2);
 
-  --glass-bg: rgba(15, 23, 42, 0.65);
-  --glass-border: 1px solid rgba(255, 255, 255, 0.08);
+  --glass-bg: rgba(15, 23, 38, 0.65);
+  --glass-border: 1px solid #263244;
 }
 
 /* Light Theme */
 [data-theme='light'] {
   --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
   --bg-card: rgba(255, 255, 255, 0.85);
   --bg-card-solid: #ffffff;
   --bg-card-hover: rgba(241, 245, 249, 0.9);
@@ -89,12 +101,18 @@
   --bg-badge: rgba(0, 0, 0, 0.05);
 
   --text-main: #0f172a;
+  --text-secondary: #334155;
   --text-muted: #475569;
-  --text-dim: #94a3b8;
+  --text-dim: #64748b;
 
-  --border-subtle: rgba(0, 0, 0, 0.08);
-  --border-medium: rgba(0, 0, 0, 0.15);
+  --border-subtle: #e2e8f0;
+  --border-medium: #cbd5e1;
   --border-focus: #059669;
+
+  --btn-primary-bg: #10b981;
+  --btn-primary-text: #ffffff;
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-text: #0f172a;
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
@@ -141,10 +159,31 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+  color: inherit;
 }
 
 input, select, textarea {
   font-family: inherit;
+  color: var(--text-main);
+}
+
+select option {
+  background-color: var(--bg-card-solid);
+  color: var(--text-main);
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--text-dim);
+  opacity: 0.85;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  color: inherit;
+}
+
+th, td {
   color: inherit;
 }
 

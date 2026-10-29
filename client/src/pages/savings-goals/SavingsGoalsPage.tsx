@@ -98,7 +98,7 @@ export const SavingsGoalsPage: React.FC = () => {
       {/* Header */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
         <div>
-          <h2 style={{ fontSize: '24px', fontWeight: 800 }}>Savings Goals</h2>
+          <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-main)' }}>Savings Goals</h2>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
             Define, update, and achieve your personal financial targets.
           </p>
@@ -266,7 +266,7 @@ export const SavingsGoalsPage: React.FC = () => {
           >
             <Target size={28} />
           </div>
-          <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '6px' }}>
+          <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '6px', color: 'var(--text-main)' }}>
             No Savings Goals Defined Yet
           </h3>
           <p style={{ fontSize: '14px', color: 'var(--text-muted)', maxWidth: '420px', margin: '0 auto 20px auto' }}>

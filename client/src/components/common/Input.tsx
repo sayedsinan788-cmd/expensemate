@@ -16,6 +16,7 @@ export const Input: React.FC<InputProps> = ({
   rightIcon,
   className = '',
   id,
+  style,
   ...props
 }) => {
   const inputId = id || (label ? `input-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
@@ -70,6 +71,7 @@ export const Input: React.FC<InputProps> = ({
             color: 'var(--text-main)',
             outline: 'none',
             transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast)',
+            ...style,
           }}
           className={`input-field ${className}`}
           {...props}

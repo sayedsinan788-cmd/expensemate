@@ -71,7 +71,7 @@ export const AnalyticsPage: React.FC = () => {
       {/* Header & Controls */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
         <div>
-          <h2 style={{ fontSize: '24px', fontWeight: 800 }}>Financial Analytics</h2>
+          <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-main)' }}>Financial Analytics</h2>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
             Comprehensive trends and breakdowns derived from your records.
           </p>
@@ -238,13 +238,13 @@ export const AnalyticsPage: React.FC = () => {
                   <td style={{ padding: '12px 16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <CategoryIcon name={item.icon || 'Tag'} color={item.color} size={18} />
-                      <span style={{ fontWeight: 600 }}>{item.name}</span>
+                      <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{item.name}</span>
                     </div>
                   </td>
                   <td style={{ padding: '12px 16px', textAlign: 'center', color: 'var(--text-muted)' }}>
                     {item.transaction_count}
                   </td>
-                  <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 700 }}>
+                  <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 700, color: 'var(--text-main)' }}>
                     {currency}
                     {item.total_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </td>

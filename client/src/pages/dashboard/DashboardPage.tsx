@@ -442,7 +442,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <CategoryIcon name={b.category_icon || 'Tag'} size={16} color={b.category_color} />
-                      <span style={{ fontSize: '14px', fontWeight: 600 }}>{b.category_name}</span>
+                      <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main)' }}>{b.category_name}</span>
                     </div>
                     <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>
                       {currency}
@@ -507,7 +507,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '14px', fontWeight: 600 }}>{g.name}</span>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main)' }}>{g.name}</span>
                     <span style={{ fontSize: '13px', fontWeight: 700, color: g.color || 'var(--income-color)' }}>
                       {g.percentage}%
                     </span>

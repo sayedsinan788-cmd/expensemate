@@ -17,6 +17,7 @@ export const Select: React.FC<SelectProps> = ({
   options,
   id,
   className = '',
+  style,
   ...props
 }) => {
   const selectId = id || (label ? `select-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
@@ -48,6 +49,7 @@ export const Select: React.FC<SelectProps> = ({
           color: 'var(--text-main)',
           outline: 'none',
           cursor: 'pointer',
+          ...style,
         }}
         className={`select-field ${className}`}
         {...props}

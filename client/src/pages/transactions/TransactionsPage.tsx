@@ -155,7 +155,7 @@ export const TransactionsPage: React.FC = () => {
       {/* Page Header */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
         <div>
-          <h2 style={{ fontSize: '24px', fontWeight: 800 }}>Transactions</h2>
+          <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-main)' }}>Transactions</h2>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
             Search, filter, and review all your income and expenses.
           </p>

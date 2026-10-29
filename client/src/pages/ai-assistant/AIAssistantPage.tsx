@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { AIChatSession, AIChatMessage } from '../../types';
@@ -416,7 +416,7 @@ export const AIAssistantPage: React.FC = () => {
                   <Bot size={28} />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '19px', fontWeight: 700 }}>AI Financial Assistant</h3>
+                  <h3 style={{ fontSize: '19px', fontWeight: 700, color: 'var(--text-main)' }}>AI Financial Assistant</h3>
                   <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '6px', lineHeight: 1.6 }}>
                     Describe a budgeting goal, savings target, or financial dilemma to receive educational guidance.
                   </p>

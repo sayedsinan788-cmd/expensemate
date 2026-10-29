@@ -52,7 +52,7 @@ export const SettingsPage: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '800px' }}>
       <div>
-        <h2 style={{ fontSize: '24px', fontWeight: 800 }}>Settings</h2>
+        <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-main)' }}>Settings</h2>
         <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
           Manage your app interface preferences and account security.
         </p>
@@ -62,7 +62,7 @@ export const SettingsPage: React.FC = () => {
       <Card title="Interface & Appearance" subtitle="Customize the visual theme of ExpenseMate">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0' }}>
           <div>
-            <div style={{ fontSize: '14px', fontWeight: 600 }}>Theme Mode</div>
+            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main)' }}>Theme Mode</div>
             <div style={{ fontSize: '13px', color: 'var(--text-dim)' }}>
               Current theme is {theme === 'dark' ? 'Dark (Night)' : 'Light (Day)'}
             </div>
@@ -170,15 +170,15 @@ export const SettingsPage: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-subtle)' }}>
             <span style={{ color: 'var(--text-dim)' }}>Architecture</span>
-            <span style={{ fontWeight: 600 }}>Relational SQLite / Node.js Express</span>
+            <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>Relational SQLite / Node.js Express</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-subtle)' }}>
             <span style={{ color: 'var(--text-dim)' }}>AI Integration</span>
-            <span style={{ fontWeight: 600 }}>Isolated Provider Adapter (Google Gemini / OpenAI)</span>
+            <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>Isolated Provider Adapter (Google Gemini / OpenAI)</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
             <span style={{ color: 'var(--text-dim)' }}>Client Build</span>
-            <span style={{ fontWeight: 600 }}>React 18 + TypeScript + Vite</span>
+            <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>React 18 + TypeScript + Vite</span>
           </div>
         </div>
       </Card>

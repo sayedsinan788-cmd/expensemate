@@ -37,7 +37,7 @@ export const ProfilePage: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '800px' }}>
       <div>
-        <h2 style={{ fontSize: '24px', fontWeight: 800 }}>Account Profile</h2>
+        <h2 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-main)' }}>Account Profile</h2>
         <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
           Manage your personal details and currency preferences.
         </p>
@@ -65,7 +65,7 @@ export const ProfilePage: React.FC = () => {
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h3 style={{ fontSize: '20px', fontWeight: 700 }}>{user?.name}</h3>
+              <h3 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-main)' }}>{user?.name}</h3>
               <Badge variant={user?.role === 'admin' ? 'admin' : 'income'}>
                 {user?.role}
               </Badge>
